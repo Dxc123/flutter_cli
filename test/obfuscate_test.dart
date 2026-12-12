@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cli/cli_obfuscate/obfuscate.dart';
+import 'package:cli/cli_obfuscate/sensitive_words.dart';
+import 'package:cli/cli_obfuscate/words_utils.dart';
 import 'package:test/test.dart';
 
 void write(String path, String content) {
@@ -109,5 +111,52 @@ const web = '/not/an/api';
     expect(applyObfuscation, throwsA(isA<ObfuscateException>()));
     expect(() => generateObfuscateConfig(apiDir: 'nope'),
         throwsA(isA<ObfuscateException>()));
+  });
+
+  group('sensitive words', () {
+    test('safe word list excludes sensitive, proper and short words', () {
+      final words = WordsUtils.safeWords;
+      expect(words.length, greaterThan(3500));
+      for (final word in words) {
+        expect(word, matches(RegExp(r'^[a-z]{3,}$')));
+        expect(sensitiveHits(word), isEmpty, reason: word);
+      }
+      expect(words, isNot(contains('chinese')));
+      expect(words, isNot(contains('tv')));
+      expect(words, isNot(contains('switch')));
+      expect(words, isNot(contains('hidden')));
+      expect(words, isNot(contains('off')));
+      for (var i = 0; i < 2000; i++) {
+        expect(words, contains(WordsUtils.word()));
+      }
+    });
+
+    test('detects sensitive names and paths without false positives', () {
+      expect(sensitiveHits('freeMoney'), containsAll(['free', 'money']));
+      expect(sensitiveHits('/pay/order'), containsAll(['pay', 'order']));
+      expect(sensitiveHits('besexam'), ['sex']);
+      expect(sensitiveHits('hiddenSwitch'), containsAll(['hidden', 'switch']));
+      expect(sensitiveHits('/review/mode'), containsAll(['review', 'mode']));
+      expect(sensitiveHits('modelMonkey'), isEmpty);
+      expect(sensitiveHits('skillAlphabet'), isEmpty);
+      expect(sensitiveHits('/repay/{payId}'), isEmpty);
+    });
+
+    test('config keeps sensitive existing mappings and avoids new ones', () {
+      write('lib/app_config.json',
+          '{"pathMapping":{"/user/info":"/casino/bet"}}');
+      generateObfuscateConfig();
+      final config = readConfig();
+
+      expect(config['pathMapping']['/user/info'], '/casino/bet');
+      final generated = [
+        config['pathMapping']['/user/{id}/detail'],
+        ...config['propMapping'].values,
+        ...config['rootMapping'].values,
+      ];
+      for (final value in generated) {
+        expect(sensitiveHits(value as String), isEmpty, reason: value);
+      }
+    });
   });
 }

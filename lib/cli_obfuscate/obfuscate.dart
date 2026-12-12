@@ -7,6 +7,7 @@ import 'package:yaml/yaml.dart';
 
 import '../utils/cli_log_until.dart';
 import '../utils/cli_project_files.dart';
+import 'sensitive_words.dart';
 import 'words_utils.dart';
 
 const appConfigName = 'app_config.json';
@@ -52,9 +53,12 @@ void generateObfuscateConfig({String apiDir = defaultApiDir}) {
     ...rootMapping.values,
   };
 
+  _warnSensitive({...pathMapping, ...propMapping, ...rootMapping});
+
   String newName() {
     while (true) {
       final name = WordsUtils.words(Random().nextInt(100) < 80 ? 2 : 3);
+      if (isSensitiveName(name)) continue;
       if (usedNames.add(name)) return name;
     }
   }
@@ -67,6 +71,7 @@ void generateObfuscateConfig({String apiDir = defaultApiDir}) {
       final roll = Random().nextInt(100);
       final count = roll < 10 ? 1 : (roll < 80 ? 2 : 3);
       final path = '/${WordsUtils.wordsJoin(count, '/')}$suffix';
+      if (isSensitiveName(path)) continue;
       if (usedPaths.add(path)) return path;
     }
   }
@@ -152,6 +157,19 @@ int applyObfuscation({bool dryRun = false}) {
   });
   logSuccess(dryRun ? '✅ 预览完成，将修改 ${changes.length} 个文件' : '✅ 混淆完成，共修改 ${changes.length} 个文件');
   return changes.length;
+}
+
+/// 已有映射可能已与服务端对接，只提示不自动修改。
+void _warnSensitive(Map<String, String> mapping) {
+  final lines = <String>[];
+  mapping.forEach((key, value) {
+    final hits = sensitiveHits(value);
+    if (hits.isNotEmpty) lines.add('  $key -> $value (${hits.join(', ')})');
+  });
+  if (lines.isEmpty) return;
+  logWarning('⚠️ 以下已有映射包含 Apple 审核敏感词，未自动修改；'
+      '如需替换，请删除对应条目后重新运行 cli obfuscate config，并同步服务端:\n'
+      '${lines.join('\n')}');
 }
 
 String _lookup(String key, Map<String, String> mapping, Set<String> missing) {

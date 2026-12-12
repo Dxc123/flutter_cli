@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'sensitive_words.dart';
+
 abstract class WordsUtils {
   static String genDartFileName(int minWordCnt, int maxWordCnt){
     // 随机生成文件目录的名字
@@ -36,8 +38,16 @@ abstract class WordsUtils {
   }
 
   static String word() {
-    return _words[Random().nextInt(_words.length)].toLowerCase();
+    return safeWords[Random().nextInt(safeWords.length)];
   }
+
+  /// 可用于混淆的词：只含小写字母、至少 3 个字母、不含审核敏感词。
+  /// 过滤掉专有名词和缩写（Chinese、TV）、短词（be、uh）及 [sensitiveWords]。
+  static final List<String> safeWords = List.unmodifiable(
+    _words.where((w) => _safePattern.hasMatch(w) && !isSensitiveName(w)).toSet(),
+  );
+
+  static final _safePattern = RegExp(r'^[a-z]{3,}$');
 
   static const _words = <String>[
     'the',
