@@ -1,0 +1,2 @@
+# 模板中的 #db-begin 等标记按行识别，统一 LF 换行
+templates/** text eol=lf

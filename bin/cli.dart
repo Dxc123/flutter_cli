@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:cli/cli_convert_assets_to_webp.dart';
 import 'package:cli/cli_create_common.dart';
 import 'package:cli/cli_create_page.dart';
+import 'package:cli/cli_create_project/create_project.dart';
+import 'package:cli/cli_create_project/project_type.dart';
 import 'package:cli/cli_create_target.dart';
 import 'package:args/args.dart';
 import 'package:cli/cli_delete_unused_assets.dart';
@@ -18,6 +20,7 @@ import 'package:cli/cli_obfuscate/obfuscate.dart';
 import 'package:cli/utils/cli_confirm.dart';
 import 'package:cli/utils/cli_load_template_util.dart';
 import 'package:cli/utils/cli_log_until.dart';
+import 'package:cli/utils/cli_select.dart';
 
 void main(List<String> arguments) async {
   final parser = ArgParser()
@@ -39,6 +42,16 @@ void main(List<String> arguments) async {
   final createCommand = ArgParser()
     ..addOption('page', abbr: 'p', help: '创建 Flutter GetX 页面')
     ..addFlag('common', abbr: 'o', help: '生成 common 目录结构', negatable: false)
+    ..addOption('project', help: '按目录规范生成 Flutter 项目')
+    ..addOption('type',
+        abbr: 't',
+        valueHelp: 'getx|bloc|riverpod',
+        help: '项目类型，不区分大小写（不传时交互选择）\n'
+            '${[for (final t in ProjectType.values) '${t.name.padRight(9)}${t.description}'].join('\n')}')
+    ..addOption('org', help: '项目包名前缀（flutter create --org）', defaultsTo: 'com.example')
+    ..addOption('flutter', help: 'Flutter 命令，默认依次查找 fvm、flutter，如 "fvm flutter" 或 SDK 路径')
+    ..addFlag('db', help: '生成本地数据库（GetX: isar_community，Riverpod: isar_plus）', defaultsTo: true)
+    ..addFlag('pub', help: '生成后执行 pub get、gen-l10n 和 build_runner', defaultsTo: true)
     ..addFlag('yes', abbr: 'y', help: '已存在的文件直接覆盖，不再确认', negatable: false)
     ..addFlag('help', abbr: 'h', help: '显示 create 子命令帮助', negatable: false);
   parser.addCommand('create', createCommand);
@@ -74,6 +87,9 @@ void main(List<String> arguments) async {
   } on ConfirmationRequired catch (e) {
     logError(e.toString());
     exit(1);
+  } on InputRequired catch (e) {
+    logError(e.toString());
+    exit(64);
   }
 }
 
@@ -182,12 +198,53 @@ Future<void> _run(ArgParser parser, ArgResults results) async {
       target = resolveCreateTarget(
         page: command['page'] as String?,
         common: command['common'] as bool,
+        project: command['project'] as String?,
         rest: command.rest,
       );
     } on FormatException catch (e) {
       logError(e.message);
       logInfo(parser.commands['create']!.usage);
       exit(64);
+    }
+
+    if (!target.isProject) {
+      const projectOnly = ['type', 'org', 'flutter', 'db', 'pub'];
+      final misused = [for (final o in projectOnly) if (command.wasParsed(o)) '--$o'];
+      if (misused.isNotEmpty) {
+        logError('${misused.join('、')} 只用于 create project，不能与 page/common 一起使用');
+        exit(64);
+      }
+    }
+
+    if (target.isProject) {
+      final typeName = command['type'] as String?;
+      final parsedType = typeName == null ? null : ProjectType.tryParse(typeName);
+      if (typeName != null && parsedType == null) {
+        logError('未知的项目类型: "$typeName"，可选: ${ProjectType.values.map((t) => t.name).join(' | ')}');
+        exit(64);
+      }
+      // 先检查目录，避免交互选完类型才发现目录已存在
+      final dirError = projectDirectoryError(target.projectName!);
+      if (dirError != null) {
+        dirError.split('\n').forEach(logError);
+        exit(1);
+      }
+      if (command.wasParsed('yes')) {
+        logWarning('-y/--yes 对 create project 无效：不会覆盖已有目录');
+      }
+      final type = parsedType ?? selectProjectType();
+      if (!type.supportsDatabase && command.wasParsed('db')) {
+        logWarning('${type.label} 按规范使用 hive_ce，--[no-]db 不生效');
+      }
+      final ok = await createProject(ProjectOptions(
+        name: target.projectName!,
+        type: type,
+        org: command['org'] as String,
+        flutter: command['flutter'] as String?,
+        db: command['db'] as bool,
+        pub: command['pub'] as bool,
+      ));
+      exit(ok ? 0 : 1);
     }
 
     final createConfirm =
@@ -218,6 +275,12 @@ void printGlobalHelp(ArgParser parser) {
   create           创建页面或目录
     -p, --page     创建 Flutter GetX 页面
     -o, --common   创建 common 目录
+    project:<名称> 按目录规范生成 Flutter 项目（也可用 --project <名称>）
+      -t, --type   getx | bloc | riverpod，不传时交互选择
+      --org        包名前缀，默认 com.example
+      --flutter    Flutter 命令，默认依次查找 fvm、flutter
+      --no-db      不生成本地数据库（GetX/Riverpod 默认生成 Isar）
+      --no-pub     只生成文件，不执行 pub get / gen-l10n / build_runner
     -y, --yes      已存在的文件直接覆盖
     -h, --help     显示 create 子命令帮助
 
@@ -230,6 +293,8 @@ void printGlobalHelp(ArgParser parser) {
   cli --clean
   cli create page:home（或 cli create --page home）
   cli create common（或 cli create --common）
+  cli create project:my_app -t getx
+  cli create project:my_app -t riverpod --org com.company --no-db
   cli create --help
   cli -w -y（跳过确认，直接转换并删除原 PNG）
 ''');

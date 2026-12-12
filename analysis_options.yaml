@@ -19,9 +19,10 @@ include: package:lints/recommended.yaml
 #   rules:
 #     - camel_case_types
 
-# analyzer:
-#   exclude:
-#     - path/to/excluded/files/**
+analyzer:
+  exclude:
+    # 生成项目用的模板源码（Flutter 代码），由 tool/bundle_templates.dart 打包
+    - templates/**
 
 # For more information about the core and recommended set of lints, see
 # https://dart.dev/go/core-lints

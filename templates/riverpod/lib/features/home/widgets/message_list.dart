@@ -1,0 +1,25 @@
+import 'package:flutter/material.dart';
+
+import 'package:app_template/core/models/message_models.dart';
+
+/// 只在本模块使用的组件放 widgets/
+class MessageList extends StatelessWidget {
+  const MessageList({super.key, required this.items});
+
+  final List<ChatMessage> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return ListTile(
+          title: Text(item.content, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text(MaterialLocalizations.of(context).formatShortDate(item.sentAt)),
+        );
+      },
+    );
+  }
+}

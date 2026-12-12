@@ -1,0 +1,4 @@
+{
+  "FLAVOR": "dev | staging | prod",
+  "API_BASE_URL": "接口地址，如 https://api.example.com"
+}

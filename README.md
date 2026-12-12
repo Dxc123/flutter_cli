@@ -20,6 +20,17 @@ cli create page:zt_home 或 cli create --page zt_home
 生成common目录命令：
 cli create common 或 cli create --common
 
+按目录结构规范生成 Flutter 项目（GetX / Bloc / Riverpod 三选一，不传 -t 时交互选择）：
+cli create project:my_app -t getx
+cli create project:my_app -t bloc --org com.company
+cli create project:my_app -t riverpod --no-db
+（执行 flutter create → 写入规范目录与基础代码 → 写入依赖 → pub get / gen-l10n / build_runner；
+ Flutter 命令默认依次查找 fvm、flutter，也可用 --flutter "fvm flutter" 或 --flutter /path/to/flutter 指定；
+ GetX 默认生成 isar_community、Riverpod 默认生成 isar_plus 本地数据库，--no-db 关闭；Bloc 使用 hive_ce；
+ --no-pub 只生成文件不安装依赖；目标目录已存在且不为空时直接报错，不会覆盖（-y 也不会）；
+ 能确认所用 Flutter 版本已装在 fvm 中时才写入 .fvmrc，否则请在项目内执行 fvm use <版本>）
+模板源码在本仓库 templates/ 下，修改后执行 dart run tool/bundle_templates.dart 重新打包
+
 
 清理本地模板缓存命令：
 cli --clear或者cli -c
