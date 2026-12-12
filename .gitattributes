@@ -1,2 +1,5 @@
 # 模板中的 #db-begin 等标记按行识别，统一 LF 换行
 templates/** text eol=lf
+scaffold_templates/** text eol=lf
+# 生成的模板常量文件由单测逐字节比对，统一 LF 换行
+lib/**/*.g.dart text eol=lf

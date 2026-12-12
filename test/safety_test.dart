@@ -44,7 +44,7 @@ bool caseSensitiveFs() {
   return sensitive;
 }
 
-Future<String?> fakeLoader(String template, String baseUrl) async =>
+Future<String?> fakeLoader(String template) async =>
     '{{className}} {{pageName}} $template';
 
 void main() {
@@ -192,7 +192,7 @@ void main() {
     });
 
     test('common writes nothing when a template fails to load', () async {
-      Future<String?> loader(String template, String baseUrl) async =>
+      Future<String?> loader(String template) async =>
           template == 'index.template' ? null : 'x';
 
       expect(await createCommonStructure(loader: loader), isFalse);
@@ -203,8 +203,8 @@ void main() {
       Directory('out/b.dart').createSync(recursive: true);
 
       expect(
-          await writeTemplates({'out/a.dart': 'a', 'out/b.dart': 'b'}, '',
-              confirm: alwaysYes, loader: fakeLoader),
+          await writeTemplates({'out/a.dart': 'a', 'out/b.dart': 'b'}, fakeLoader,
+              confirm: alwaysYes),
           isFalse);
       expect(File('out/a.dart').existsSync(), isFalse);
     });

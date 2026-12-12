@@ -4,9 +4,6 @@ import 'package:path/path.dart' as path;
 import 'utils/cli_confirm.dart';
 import 'utils/cli_load_template_util.dart';
 
-/// GitHub 原始模板地址（可替换为你的仓库）
-const githubBaseUrl = 'https://raw.githubusercontent.com/Dxc123/flutter_getx_template/main/lib/templates/common';
-
 /// 所有目录及模板文件的映射
 const Map<String, List<String>> templateStructure = {
   'api': ['index.dart'],
@@ -40,10 +37,10 @@ const Map<String, List<String>> templateStructure = {
   'widgets': ['index.dart'],
 };
 
-/// 创建 common 目录结构并拉取模板；没有出错（包括用户取消）时返回 true。
+/// 创建 common 目录结构并写入内置模板；没有出错（包括用户取消）时返回 true。
 Future<bool> createCommonStructure({
   Confirm confirm = askUser,
-  TemplateLoader loader = loadTemplateFromGithub,
+  TemplateLoader? loader,
 }) {
   final baseDir = path.join(Directory.current.path, 'common');
   final files = {
@@ -54,5 +51,6 @@ Future<bool> createCommonStructure({
     // 顶层 index.dart
     path.join(baseDir, 'index.dart'): 'index.template',
   };
-  return writeTemplates(files, githubBaseUrl, confirm: confirm, loader: loader);
+  if (loader == null) warnIfLegacyTemplateCache();
+  return writeTemplates(files, loader ?? bundledTemplateLoader('common'), confirm: confirm);
 }

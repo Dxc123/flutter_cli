@@ -26,7 +26,7 @@ void main(List<String> arguments) async {
   final parser = ArgParser()
     ..addFlag('help', abbr: 'h', help: '打印 CLI 工具帮助信息', negatable: false)
     ..addFlag('version', abbr: 'v', help: '打印 CLI 工具版本', negatable: false)
-    ..addFlag('clear', abbr: 'c', help: '清除模板缓存 .template_cache', negatable: false)
+    ..addFlag('clear', abbr: 'c', help: '清除旧版本遗留的模板缓存 .template_cache（模板现已内置，不再下载）', negatable: false)
     ..addFlag('clean', abbr: 'l', help: '清理所有 Flutter 项目', negatable: false)
     ..addFlag('generate', abbr: 'g', help: '生成 index.dart(导出Dart头文件)', negatable: false)
     ..addFlag('md5', abbr: 'm', help: '批量修改asset目录下图片MD5值', negatable: false)

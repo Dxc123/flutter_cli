@@ -289,8 +289,7 @@ Future<bool> createProject(
   }
   final ok = await writeTemplates(
     {for (final path in rendered.keys) p.join(projectDir.path, path): path},
-    '',
-    loader: (template, _) async => rendered[template],
+    (template) async => rendered[template],
     confirm: alwaysYes,
   );
   if (!ok) return false;

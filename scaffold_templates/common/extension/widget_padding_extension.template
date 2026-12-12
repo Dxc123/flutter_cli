@@ -1,0 +1,17 @@
+// Widget 扩展 — 布局
+
+import 'package:flutter/material.dart';
+
+// 内边距 / 外边距直接使用 GetX 自带的扩展（package:get/get.dart）：
+// Text("Hello Extensions")
+// .paddingAll(16)
+// .marginSymmetric(horizontal: 8)
+// .center();
+//
+// 这里不再定义 paddingXxx / marginXxx：与 GetX 的 WidgetPaddingX / WidgetMarginX 同名，
+// 同时导入时会报 ambiguous_extension_member_access 编译错误。
+
+extension WidgetLayout on Widget {
+  // 居中
+  Widget center() => Center(child: this);
+}

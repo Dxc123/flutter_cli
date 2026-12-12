@@ -1,12 +1,18 @@
 import 'dart:io';
 import 'package:path/path.dart' as path;
-import 'package:http/http.dart' as http;
 
+import '../scaffold_templates.g.dart';
 import 'cli_confirm.dart';
 import 'cli_log_until.dart';
 
 /// 加载模板内容，失败返回 null
-typedef TemplateLoader = Future<String?> Function(String templatePath, String baseUrl);
+typedef TemplateLoader = Future<String?> Function(String templatePath);
+
+/// 读取内置的 page / common 模板（见 scaffold_templates/），不需要网络。
+///
+/// [type] 为 `page` 或 `common`；模板不存在时返回 null。
+TemplateLoader bundledTemplateLoader(String type) =>
+    (templatePath) async => scaffoldTemplates[type]?[templatePath];
 
 /// 按 {目标文件: 模板路径} 生成文件。
 ///
@@ -15,10 +21,9 @@ typedef TemplateLoader = Future<String?> Function(String templatePath, String ba
 /// 没有出错（包括用户取消）时返回 true。
 Future<bool> writeTemplates(
   Map<String, String> files,
-  String baseUrl, {
+  TemplateLoader loader, {
   String Function(String content)? transform,
   Confirm confirm = askUser,
-  TemplateLoader loader = loadTemplateFromGithub,
 }) async {
   final notFiles = files.keys
       .where((f) => !const [FileSystemEntityType.file, FileSystemEntityType.notFound]
@@ -46,7 +51,7 @@ Future<bool> writeTemplates(
 
   final contents = <String, String>{};
   for (final MapEntry(key: target, value: template) in files.entries) {
-    final content = await loader(template, baseUrl);
+    final content = await loader(template);
     if (content == null) {
       logError('❌ 获取模板失败: $template，未写入任何文件');
       return false;
@@ -71,61 +76,36 @@ Future<bool> writeTemplates(
   return true;
 }
 
-/// 从 GitHub 加载模板文件
-Future<String?> loadTemplateFromGithub(
-  String templatePath,
-  String githubBaseUrl, {
-  int retries = 3,
-}) async {
-  /// 缓存目录
-  ///Users/daixingchuang/.pub-cache/global_packages/cli/.template_cache
-  final cacheDir = Directory(path.join(_getGlobalPackagesPath(), '.template_cache'));
-  final localPath = path.join(cacheDir.path, templatePath);
-  final localFile = File(localPath);
+/// 旧版本下载模板时使用的缓存目录；新版本使用内置模板，不再读写它。
+Directory legacyTemplateCacheDir() =>
+    Directory(path.join(_getGlobalPackagesPath(), '.template_cache'));
 
-  // 本地缓存存在，优先读取
-  if (await localFile.exists()) {
-    print('📦 Loaded from cache: $templatePath');
-    return await localFile.readAsString();
+/// 存在旧版本的模板缓存时提示：其中的模板（包括手动修改）不再生效。
+void warnIfLegacyTemplateCache() {
+  final Directory dir;
+  try {
+    dir = legacyTemplateCacheDir();
+  } on Exception {
+    return; // 无法确定主目录时不提示
   }
-
-  // 不存在则尝试从 GitHub 下载
-  final url = '$githubBaseUrl/$templatePath';
-  for (int attempt = 1; attempt <= retries; attempt++) {
-    try {
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode == 200) {
-        print('🌐 Downloaded: $templatePath');
-
-        // 写入本地缓存
-        await localFile.create(recursive: true);
-        await localFile.writeAsString(response.body);
-
-        return response.body;
-      } else {
-        print('⚠️ HTTP ${response.statusCode} for $templatePath');
-      }
-    } catch (e) {
-      print('❌ Error loading $templatePath (attempt $attempt): $e');
-    }
-    if (attempt < retries) {
-      await Future.delayed(Duration(seconds: 2));
-    }
-  }
-
-  return null;
+  if (!dir.existsSync()) return;
+  logWarning('检测到旧版本的模板缓存: ${dir.path}');
+  logWarning('现在使用 CLI 内置模板，缓存中的模板（包括手动修改）不再生效；可执行 cli -c 清理');
 }
 
-/// 清理本地模板缓存
+/// 清理旧版本遗留的本地模板缓存。
+///
+/// 现在模板已内置在 CLI 中，不再下载和缓存；此命令只用于删除旧版本留下的
+/// `.template_cache` 目录。
 Future<void> clearTemplateCache({Confirm confirm = askUser}) async {
-  final cacheDir = Directory(path.join(_getGlobalPackagesPath(), '.template_cache'));
+  final cacheDir = legacyTemplateCacheDir();
 
   if (!await cacheDir.exists()) {
     print('📭 No cache to clear.');
     return;
   }
 
-  if (!confirm('Are you sure you want to delete ${cacheDir.path}?')) {
+  if (!confirm('将删除旧版本的模板缓存 ${cacheDir.path}（新版本已不再使用，其中手动修改过的模板也会一起删除），是否继续？')) {
     print('❎ Cancelled.');
     return;
   }
@@ -138,6 +118,7 @@ Future<void> clearTemplateCache({Confirm confirm = askUser}) async {
 String _getGlobalPackagesPath() {
   return path.join(_getPubCachePath(), 'global_packages/cli');
 }
+
 String _getPubCachePath() {
   final env = Platform.environment;
   final home = env['HOME'] ?? env['USERPROFILE']; // macOS/Linux 或 Windows

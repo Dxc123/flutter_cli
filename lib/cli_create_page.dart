@@ -5,10 +5,6 @@ import 'package:path/path.dart' as path;
 import 'utils/cli_confirm.dart';
 import 'utils/cli_load_template_util.dart';
 
-/// GitHub 原始模板地址（可替换为你的仓库）
-/// raw.githubusercontent.com 是访问 GitHub 原始文件的推荐方式。
-const githubBaseUrl = 'https://raw.githubusercontent.com/Dxc123/flutter_getx_template/main/lib/templates/page';
-
 /// 所有目录及模板文件的映射
 const Map<String, List<String>> templateStructure = {
   'bindings': ['binding.dart'],
@@ -20,7 +16,7 @@ const Map<String, List<String>> templateStructure = {
 Future<bool> createPage(
   String pageName, {
   Confirm confirm = askUser,
-  TemplateLoader loader = loadTemplateFromGithub,
+  TemplateLoader? loader,
 }) {
   final className = toPascalCase(pageName);
   final pageDir = path.join(Directory.current.path, 'modules', pageName);
@@ -30,14 +26,14 @@ Future<bool> createPage(
         path.join(pageDir, entry.key, '${pageName}_$fileName'):
             '${entry.key}/${fileName.replaceAll('.dart', '.template')}',
   };
+  if (loader == null) warnIfLegacyTemplateCache();
   return writeTemplates(
     files,
-    githubBaseUrl,
+    loader ?? bundledTemplateLoader('page'),
     transform: (content) => content
         .replaceAll('{{className}}', className)
         .replaceAll('{{pageName}}', pageName),
     confirm: confirm,
-    loader: loader,
   );
 }
 
