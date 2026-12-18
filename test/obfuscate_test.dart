@@ -116,7 +116,7 @@ const web = '/not/an/api';
   group('sensitive words', () {
     test('safe word list excludes sensitive, proper and short words', () {
       final words = WordsUtils.safeWords;
-      expect(words.length, greaterThan(3500));
+      expect(words.length, greaterThan(3000));
       for (final word in words) {
         expect(word, matches(RegExp(r'^[a-z]{3,}$')));
         expect(sensitiveHits(word), isEmpty, reason: word);
@@ -137,9 +137,40 @@ const web = '/not/an/api';
       expect(sensitiveHits('besexam'), ['sex']);
       expect(sensitiveHits('hiddenSwitch'), containsAll(['hidden', 'switch']));
       expect(sensitiveHits('/review/mode'), containsAll(['review', 'mode']));
-      expect(sensitiveHits('modelMonkey'), isEmpty);
+      expect(sensitiveHits('modelHockey'), isEmpty);
       expect(sensitiveHits('skillAlphabet'), isEmpty);
       expect(sensitiveHits('/repay/{payId}'), isEmpty);
+    });
+
+    test('blocks words found in a generated app_config.json', () {
+      // 来自一次实际生成结果中审出的敏感混淆值
+      const flagged = {
+        'shitGenius': 'shit',
+        'coupAdmissionTerritory': 'coup',
+        'theologyDeputyAcquire': 'theology',
+        'whiteWithdraw': 'withdraw',
+        'upstairsSample': 'sample',
+        'developerFreshman': 'developer',
+        'skullDevelopment': 'skull',
+        'otherwiseDemonstrateCapacity': 'demonstrate',
+        'buttYard': 'butt',
+        'followSuck': 'suck',
+        'estimatedExplicitEntrepreneur': 'explicit',
+        'boilEvilGirl': 'evil',
+        'autonomyMovement': 'autonomy',
+        'sharpSanction': 'sanction',
+        '/blow': 'blow',
+        '/kid/survey': 'kid',
+        '/seal/moderate': 'moderate',
+        '/harassment/education': 'harassment',
+      };
+      final words = WordsUtils.safeWords;
+      flagged.forEach((value, word) {
+        expect(sensitiveHits(value), contains(word), reason: value);
+        expect(words, isNot(contains(word)), reason: word);
+      });
+      expect(sensitiveHits('pushItem'), ['shit']);
+      expect(words, isNot(contains('fucking')));
     });
 
     test('config keeps sensitive existing mappings and avoids new ones', () {
