@@ -84,6 +84,24 @@ const web = '/not/an/api';
     expect(applyObfuscation(), 0);
   });
 
+  test('ignores markers embedded in other identifiers', () {
+    write('lib/icon.dart', '''
+final icon = Icons.star_border_rounded;
+final view = nav_bar_view;
+final name = "\$v_userName_v";
+''');
+    generateObfuscateConfig();
+    final config = readConfig();
+
+    expect(config['rootMapping'].keys, isNot(contains('r_border_r')));
+    expect(config['propMapping'].keys, isNot(contains('v_bar_v')));
+    applyObfuscation();
+    final icon = File('lib/icon.dart').readAsStringSync();
+    expect(icon, contains('Icons.star_border_rounded'));
+    expect(icon, contains('nav_bar_view'));
+    expect(icon, contains('"\$${config['propMapping']['v_userName_v']}"'));
+  });
+
   test('config after apply does not obfuscate paths again', () {
     generateObfuscateConfig();
     final before = readConfig();

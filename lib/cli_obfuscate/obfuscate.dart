@@ -17,8 +17,10 @@ const _scriptExtensions = {'.dart', '.kt', '.java'};
 const _rootKeys = ['r_code_r', 'r_data_r', 'r_message_r', 'r_success_r'];
 
 final _pathPattern = RegExp(r'''['"](/[^'"\r\n]+)['"]''');
-final _propPattern = RegExp('v_[0-9a-zA-Z]+_v');
-final _rootPattern = RegExp('r_[0-9a-zA-Z]+_r');
+// 前后不能紧挨字母或数字，否则会误匹配普通标识符，
+// 如 Icons.star_border_rounded 里的 r_border_r
+final _propPattern = RegExp('(?<![0-9a-zA-Z])v_[0-9a-zA-Z]+_v(?![0-9a-zA-Z])');
+final _rootPattern = RegExp('(?<![0-9a-zA-Z])r_[0-9a-zA-Z]+_r(?![0-9a-zA-Z])');
 final _placeholderPattern = RegExp(r'\{[^{}/]+\}');
 final _skippedLinePattern = RegExp(r'^(//|(import|part)\b)');
 
