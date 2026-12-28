@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flutter Riverpod 目录规范 2026-11-18</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#ffffff; --ink:#1d1f23; --muted:#5d6470; --line:#e3e4e1;
+  --accent:#0f6e6e; --accent-soft:#e2f1f0; --warn:#9a5b00; --warn-soft:#fbf0dc;
+  --bad:#a2312b; --bad-soft:#f8e3e1; --ok:#2f7a3a; --ok-soft:#e3f2e5;
+  --code-bg:#f1f2ef; --code-ink:#24292f;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171a; --panel:#1d2024; --ink:#e7e8ea; --muted:#9aa1ab; --line:#2e3238;
+    --accent:#5cc4c0; --accent-soft:#16312f; --warn:#e3b05c; --warn-soft:#352a17;
+    --bad:#ef8a83; --bad-soft:#3a1f1d; --ok:#7fcf8a; --ok-soft:#1b3220;
+    --code-bg:#24282d; --code-ink:#dfe3e8;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171a; --panel:#1d2024; --ink:#e7e8ea; --muted:#9aa1ab; --line:#2e3238;
+  --accent:#5cc4c0; --accent-soft:#16312f; --warn:#e3b05c; --warn-soft:#352a17;
+  --bad:#ef8a83; --bad-soft:#3a1f1d; --ok:#7fcf8a; --ok-soft:#1b3220;
+  --code-bg:#24282d; --code-ink:#dfe3e8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 var(--sans)}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px 28px 20px;border-right:1px solid var(--line)}
+nav.toc .brand{font-weight:700;font-size:14px;margin-bottom:14px;color:var(--ink)}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;font-size:13.5px;padding:3px 8px;border-radius:6px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+main{padding:36px 44px 80px;min-width:0}
+header.hero{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:8px}
+header.hero h1{font-size:28px;line-height:1.3;margin:0 0 8px}
+header.hero p{margin:4px 0;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{font:12px/1 var(--mono);padding:5px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+section{padding-top:30px}
+h2{font-size:21px;margin:0 0 12px;padding-top:4px}
+h2 .no{color:var(--accent);font-family:var(--mono);margin-right:8px}
+h3{font-size:16px;margin:22px 0 8px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--code-bg);color:var(--code-ink);padding:1px 5px;border-radius:4px}
+pre{font:13px/1.6 var(--mono);background:var(--code-bg);color:var(--code-ink);padding:14px 16px;border-radius:8px;overflow-x:auto;margin:10px 0;border:1px solid var(--line)}
+pre code{background:none;padding:0;font-size:inherit}
+pre .c{color:var(--muted)}
+pre .k{color:var(--accent);font-weight:600}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td code{white-space:nowrap}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.layers{display:grid;gap:8px;margin:14px 0}
+.layer{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.layer b{font-family:var(--mono);color:var(--accent)}
+.layer span{color:var(--muted);font-size:14px}
+.arrow{text-align:center;color:var(--muted);font-size:13px;margin:-2px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}
+.flow .n{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:13px var(--mono)}
+.flow .a{color:var(--muted)}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:3px 0}
+.check li{list-style:none;margin-left:-22px;padding-left:24px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--accent)}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--bad);font-weight:600}
+footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:16px}
+  nav.toc .links{display:flex;flex-wrap:wrap;gap:2px}
+  main{padding:20px 16px 60px}
+  .layer{grid-template-columns:1fr;gap:2px}
+  header.hero h1{font-size:23px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <div class="brand">目录</div>
+  <div class="links">
+  <a href="#s1">1. 适用范围与技术栈</a>
+  <a href="#s2">2. 仓库根目录</a>
+  <a href="#s3">3. lib 目录总览</a>
+  <a href="#s4">4. 分层与依赖规则</a>
+  <a href="#s5">5. app 层</a>
+  <a href="#s6">6. core 层</a>
+  <a href="#s7">7. feature 模块</a>
+  <a href="#s8">8. 接口与模型归位</a>
+  <a href="#s9">9. Riverpod 约定</a>
+  <a href="#s10">10. 路由约定</a>
+  <a href="#s11">11. 多环境配置</a>
+  <a href="#s12">12. 国际化与资源</a>
+  <a href="#s13">13. 测试目录</a>
+  <a href="#s14">14. 命名规范速查</a>
+  <a href="#s15">15. 工程与提交规范</a>
+  <a href="#s16">16. 新项目初始化清单</a>
+  <a href="#s17">17. 常见反例</a>
+  </div>
+</nav>
+<main>
+<header class="hero">
+  <h1>Flutter 项目（Riverpod）通用目录结构模版规范（2026-11-18）</h1>
+  <p>作为新建 Flutter 项目的通用目录与分层约定。</p>
+  <p>写着“必须”的是硬性约定，写着“建议”的可以按项目规模取舍。第 17 节列出常见的不建议写法。</p>
+  <div class="tags">
+    <span class="tag">Feature First</span><span class="tag">flutter_riverpod 2.x</span><span class="tag">go_router</span><span class="tag">dio</span><span class="tag">json_serializable</span><span class="tag">gen-l10n</span><span class="tag">fvm</span>
+  </div>
+</header>
+
+<section id="s1">
+<h2><span class="no">01</span>适用范围与技术栈基线</h2>
+<p>适用于中大型移动端 App（Android / iOS），需要多环境（flavor）、多语言、接口统一封装、按业务模块分工协作的项目。</p>
+<div class="tbl"><table>
+<tr><th>关注点</th><th>选型</th><th>说明</th></tr>
+<tr><td>状态管理 / 依赖注入</td><td><code>flutter_riverpod</code></td><td><code>Provider</code> 管依赖，<code>(Async)Notifier</code> 管页面状态；不再引入 GetX / get_it</td></tr>
+<tr><td>路由</td><td><code>go_router</code></td><td>由 <code>routerProvider</code> 提供，登录守卫用 <code>redirect</code> + <code>refreshListenable</code></td></tr>
+<tr><td>网络</td><td><code>dio</code></td><td>外面统一包一层 <code>ApiClient</code>，业务层不直接用 Dio</td></tr>
+<tr><td>序列化</td><td><code>json_annotation</code> + <code>json_serializable</code> + <code>build_runner</code></td><td>生成 <code>*.g.dart</code></td></tr>
+<tr><td>轻量存储</td><td><code>shared_preferences</code> / <code>flutter_secure_storage</code></td><td>普通设置 / 会话凭证</td></tr>
+<tr><td>本地数据库（按需）</td><td><code>isar_plus</code></td><td>在 bootstrap 中打开，通过 ProviderScope 注入</td></tr>
+<tr><td>弹窗 / Toast</td><td><code>flutter_smart_dialog</code></td><td>统一封装在 <code>core/dialogs/app_dialogs.dart</code></td></tr>
+<tr><td>屏幕适配（按需）</td><td><code>flutter_screenutil</code></td><td>按设计稿尺寸使用 <code>.w/.h/.sp</code></td></tr>
+<tr><td>国际化</td><td><code>flutter_localizations</code> + <code>intl</code> + gen-l10n</td><td>ARB 文件放在 <code>lib/l10n</code></td></tr>
+<tr><td>日志</td><td><code>logging</code></td><td>由 <code>core/logging</code> 统一初始化</td></tr>
+<tr><td>SDK 版本</td><td><code>fvm</code></td><td>Flutter / Dart 命令必须通过 <code>fvm</code> 执行，版本写在 <code>.fvmrc</code></td></tr>
+</table></div>
+</section>
+
+<section id="s2">
+<h2><span class="no">02</span>仓库根目录</h2>
+<pre><code>&lt;project&gt;/
+├── android/                    <span class="c"># 原生工程：productFlavors（dev / staging / prod）、签名配置</span>
+├── ios/                        <span class="c"># 原生工程：scheme / xcconfig 按 flavor 区分</span>
+├── assets/                     <span class="c"># 静态资源，按业务模块分子目录（见第 12 节）</span>
+├── docs/                       <span class="c"># 项目文档：配置说明、接口清单、架构决策等</span>
+│   └── dart-defines.example.json  <span class="c"># 环境变量样例（只放字段，不放真实值）</span>
+├── lib/                        <span class="c"># Dart 源码（见第 3 节）</span>
+├── plugins/                    <span class="c">#（可选）随仓库提供的本地插件，用 path 依赖引入，analyzer 排除</span>
+├── scripts/                    <span class="c">#（可选）工程脚本：配置注入、文案导入等</span>
+├── test/                       <span class="c"># 测试，目录结构对应 lib/（见第 13 节）</span>
+├── .env.dev.json               <span class="c"># 本地 dart-define 文件，被 .gitignore 忽略</span>
+├── .env.prod.json
+├── .fvmrc                      <span class="c"># 锁定 Flutter 版本</span>
+├── AGENTS.md                   <span class="c"># 仓库工作规则（人和 AI 代理共用，见第 15 节）</span>
+├── README.md                   <span class="c"># 环境、运行、代码生成、目录说明</span>
+├── analysis_options.yaml       <span class="c"># flutter_lints + exclude plugins/**、生成文件</span>
+├── l10n.yaml                   <span class="c"># gen-l10n 配置</span>
+└── pubspec.yaml</code></pre>
+<div class="note"><b>必须</b>：<code>.env.*</code>、<code>*.jks</code>、<code>*.keystore</code>、<code>*.p12</code>、<code>*.mobileprovision</code> 加入 <code>.gitignore</code>；签名文件和密钥只放在本地或 CI 密钥库，不提交到仓库。</div>
+</section>
+
+<section id="s3">
+<h2><span class="no">03</span>lib 目录总览</h2>
+<pre><code>lib/
+├── main.dart                   <span class="c"># 只有一行：Future&lt;void&gt; main() =&gt; bootstrap();</span>
+├── bootstrap.dart              <span class="c"># 启动初始化：Binding、日志、SP / DB 打开，ProviderScope overrides，失败页兜底</span>
+│
+├── app/                        <span class="c"># 应用壳：组装各层，不写业务逻辑</span>
+│   ├── app.dart                <span class="c"># XxxApp：MaterialApp.router、主题、本地化、全局 builder</span>
+│   ├── router/
+│   │   ├── app_router.dart     <span class="c"># routerProvider、全局 redirect 守卫</span>
+│   │   └── route_names.dart    <span class="c"># RouteNames：name + path 常量</span>
+│   └── theme/
+│       └── app_theme.dart      <span class="c"># ThemeData、颜色、字体</span>
+│
+├── core/                       <span class="c"># 基础设施，与业务无关，可整体复制到新项目</span>
+│   ├── api/                    <span class="c"># 接口路径常量（XxxApi）+ index.dart 统一导出</span>
+│   ├── config/                 <span class="c"># AppEnvironment（读取 dart-define）+ appEnvironmentProvider</span>
+│   ├── constants/              <span class="c"># 全局常量</span>
+│   ├── database/               <span class="c">#（可选）isarProvider + openAppDatabase()</span>
+│   ├── dialogs/                <span class="c"># AppDialogs：确认、输入、Loading、Toast 封装</span>
+│   ├── error/                  <span class="c"># AppError + AppErrorKind（统一错误类型）</span>
+│   ├── logging/                <span class="c"># appLogger、initializeLogging、日志落盘</span>
+│   ├── models/                 <span class="c"># 接口实体 / 入参 / 共享业务模型 + index.dart</span>
+│   ├── network/                <span class="c"># dioProvider、ApiClient、拦截器、ApiException、编解码</span>
+│   ├── storage/                <span class="c"># SettingsStore 抽象 + preferencesProvider</span>
+│   └── widgets/                <span class="c"># 无业务基础组件：Loading / Empty / Error 视图</span>
+│
+├── features/                   <span class="c"># 业务模块，一个目录一个模块（见第 7 节）</span>
+│   ├── startup/                <span class="c"># 启动页、启动失败页</span>
+│   ├── auth/                   <span class="c"># 登录、注册、会话（authSessionProvider）</span>
+│   ├── app_shell/              <span class="c"># 主框架（底部 Tab：StatefulShellRoute）</span>
+│   ├── settings/               <span class="c"># 设置、语言、主题（settingsProvider）</span>
+│   └── &lt;feature&gt;/
+│
+├── shared/                     <span class="c"># 跨模块复用的业务组件（带业务语义，但不属于某一个模块）</span>
+│   └── widgets/
+│
+└── l10n/                       <span class="c"># app_&lt;locale&gt;.arb + 生成的 app_localizations*.dart</span></code></pre>
+</section>
+
+<section id="s4">
+<h2><span class="no">04</span>分层与依赖规则</h2>
+<p>依赖只能从上往下。下层不知道上层的存在。</p>
+<div class="layers">
+  <div class="layer"><b>bootstrap / main</b><span>启动入口，可以依赖任何层，负责注入只能异步初始化的依赖</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>app/</b><span>组装路由、主题、全局宿主组件；可以依赖 features、shared、core、l10n</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>features/&lt;x&gt;/</b><span>业务模块；可以依赖 shared、core、l10n，以及其他模块对外公开的 Provider / Page</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>shared/</b><span>跨模块业务组件；可以依赖 core、l10n，不能依赖 features</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>core/</b><span>基础设施；只依赖 Flutter / 三方包，<b>不能 import features、shared、app</b></span></div>
+</div>
+<div class="tbl"><table>
+<tr><th>规则</th><th>级别</th><th>说明</th></tr>
+<tr><td><code>core</code> 不能 import <code>features/</code></td><td>必须</td><td>core 需要的业务数据（例如当前语言、会话 token）通过 Provider 抽象或回调注入，例如在 core 定义 <code>localeHeaderProvider</code>，由 feature 层 override</td></tr>
+<tr><td>Widget 不直接发请求、不直接读写数据库</td><td>必须</td><td>页面只通过 <code>ref.watch / ref.read</code> 访问 Notifier；网络和存储只出现在 DataSource</td></tr>
+<tr><td>模块之间不引用对方的 <code>datasources/</code> 内部实现</td><td>建议</td><td>要复用就把共用部分移到 core（接口 / 模型）或对外公开一个 Provider</td></tr>
+<tr><td>模块之间不能循环依赖</td><td>必须</td><td>A 依赖 B，同时 B 又依赖 A 时，把共用部分下沉到 core 或 shared</td></tr>
+<tr><td>业务代码不写接口路径字符串和协议字段 key</td><td>必须</td><td>路径放在 <code>core/api</code>，字段 key 放在 <code>core/models</code> 的实体里（见第 8 节）</td></tr>
+</table></div>
+</section>
+
+<section id="s5">
+<h2><span class="no">05</span>app 层与启动流程</h2>
+<h3>bootstrap.dart 模板</h3>
+<pre><code><span class="k">Future</span>&lt;void&gt; bootstrap() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  initializeLogging();
+  Isar? database;
+  try {
+    final preferences = await SharedPreferences.getInstance();
+    database = await openAppDatabase();          <span class="c">// 不用数据库就删掉</span>
+    runApp(
+      ProviderScope(
+        overrides: [
+          <span class="c">// 只能异步初始化的依赖，在这里一次性注入</span>
+          preferencesProvider.overrideWithValue(PreferencesStore(preferences)),
+          isarProvider.overrideWithValue(database),
+        ],
+        child: const MyApp(),
+      ),
+    );
+  } catch (error, stack) {
+    database?.close();
+    appLogger.severe('Startup initialization failed', error, stack);
+    runApp(BootstrapFailureApp(onRetry: bootstrap));   <span class="c">// 启动失败兜底页，可重试</span>
+  }
+}</code></pre>
+<h3>app.dart 的职责</h3>
+<ul>
+<li><code>MaterialApp.router(routerConfig: ref.watch(routerProvider))</code>；locale 由 <code>settingsProvider</code> 驱动。</li>
+<li>在 <code>builder</code> 里挂全局宿主组件，例如 <code>FlutterSmartDialog.init()</code>、全局悬浮层（通话小窗、消息横幅）。</li>
+<li>启动时不需要等待的 SDK 初始化，写成 <code>xxxStartupProvider</code>（FutureProvider），在 App 的 build 里 <code>ref.watch</code> 触发。不要在 <code>main</code> 里串行 await，否则拖慢首帧。</li>
+<li>需要“切换语言后整个 App 重建”的，用 <code>AppRestartScope</code> 包住 ProviderScope，换 Key 重建。</li>
+</ul>
+</section>
+
+<section id="s6">
+<h2><span class="no">06</span>core 层子目录职责</h2>
+<div class="tbl"><table>
+<tr><th>目录</th><th>放什么</th><th>典型文件</th></tr>
+<tr><td><code>core/api/</code></td><td>按后端服务 / 端划分的接口路径常量类，私有构造，<code>static const</code></td><td><code>auth_api.dart</code>、<code>user_api.dart</code>、<code>index.dart</code></td></tr>
+<tr><td><code>core/config/</code></td><td>环境配置对象，字段由 <code>String/bool/int.fromEnvironment</code> 读取；<code>isConfigured</code> 校验</td><td><code>app_config.dart</code>（<code>AppEnvironment</code>、<code>appEnvironmentProvider</code>）</td></tr>
+<tr><td><code>core/constants/</code></td><td>与环境无关的全局常量</td><td><code>app_constants.dart</code></td></tr>
+<tr><td><code>core/database/</code></td><td>数据库 Provider（默认抛 <code>StateError</code>，在 bootstrap 中 override）、打开方法、schema 列表</td><td><code>isar_provider.dart</code></td></tr>
+<tr><td><code>core/dialogs/</code></td><td>全局弹窗 / Loading / Toast 封装，业务不直接调用 <code>SmartDialog</code></td><td><code>app_dialogs.dart</code></td></tr>
+<tr><td><code>core/error/</code></td><td>统一错误类型，UI 根据 <code>kind</code> 映射成文案</td><td><code>app_error.dart</code></td></tr>
+<tr><td><code>core/logging/</code></td><td>日志初始化、logger 实例、日志落盘与上传</td><td><code>app_logger.dart</code></td></tr>
+<tr><td><code>core/models/</code></td><td>接口实体、入参模型、跨模块共用的业务模型、响应信封与零散字段解析</td><td><code>api_xxx_entity.dart</code>、<code>xxx_models.dart</code>、<code>api_envelope.dart</code></td></tr>
+<tr><td><code>core/network/</code></td><td>Dio 实例、拦截器（公共头、签名、加解密、日志）、<code>ApiClient</code>、<code>ApiException</code>（DioException → AppError）</td><td><code>dio_provider.dart</code>、<code>api_client.dart</code>、<code>api_exception.dart</code></td></tr>
+<tr><td><code>core/storage/</code></td><td>KV 存储抽象接口 + 实现 + Provider，方便测试时替换为内存实现</td><td><code>preferences_provider.dart</code></td></tr>
+<tr><td><code>core/widgets/</code></td><td>不含业务语义的基础组件</td><td><code>app_loading_view.dart</code>、<code>app_empty_view.dart</code>、<code>app_error_view.dart</code></td></tr>
+</table></div>
+<h3>网络层调用链</h3>
+<div class="flow">
+<span class="n">XxxRemoteDataSource</span><span class="a">→</span>
+<span class="n">ApiClient.request&lt;T&gt;(path, data, parser)</span><span class="a">→</span>
+<span class="n">dioProvider（拦截器）</span><span class="a">→</span>
+<span class="n">ApiResponse&lt;T&gt; / throw ApiException</span>
+</div>
+<pre><code><span class="c">// DataSource 中的标准写法</span>
+Future&lt;List&lt;Post&gt;&gt; fetchList({required int page}) async {
+  final response = await client.request&lt;List&lt;Post&gt;&gt;(
+    PostApi.list,                                   <span class="c">// 路径来自 core/api</span>
+    data: ApiRequestPagePageSizeModel(page: page, pageSize: 20).toJson(),
+    parser: (raw) =&gt; parseList(raw, Post.fromJson),
+  );
+  return response.data ?? const [];
+}</code></pre>
+</section>
+
+<section id="s7">
+<h2><span class="no">07</span>feature 模块内部结构</h2>
+<pre><code>features/&lt;feature&gt;/
+├── pages/                          <span class="c"># 路由级页面，一个页面一个文件：xxx_page.dart</span>
+├── widgets/                        <span class="c"># 只在本模块使用的组件、弹窗、底部面板：xxx_card.dart / xxx_dialog.dart / xxx_sheet.dart</span>
+└── providers/
+    ├── xxx_provider.dart           <span class="c"># Notifier + Provider 声明（页面状态、业务动作）</span>
+    ├── xxx_repository_provider.dart<span class="c"># （可选）把 Repository / DataSource 组装成 Provider</span>
+    ├── datasources/
+    │   ├── xxx_remote_data_source.dart  <span class="c"># 调用 ApiClient，负责请求与解析</span>
+    │   └── xxx_local_data_source.dart   <span class="c"># 调用 SP / DB / SecureStorage</span>
+    ├── repositories/               <span class="c"># （可选）abstract interface + ApiXxxRepository 实现</span>
+    │   └── xxx_repository.dart
+    └── models/                     <span class="c"># 页面状态（XxxState）、本地实体、表单值对象</span>
+        └── xxx_state.dart</code></pre>
+<h3>数据流</h3>
+<div class="flow">
+<span class="n">Page / Widget</span><span class="a">→ ref.watch / ref.read →</span>
+<span class="n">XxxNotifier</span><span class="a">→</span>
+<span class="n">XxxRepository（可选）</span><span class="a">→</span>
+<span class="n">XxxRemote / LocalDataSource</span><span class="a">→</span>
+<span class="n">ApiClient / Store / DB</span>
+</div>
+<div class="tbl"><table>
+<tr><th>何时需要 Repository</th><th>做法</th></tr>
+<tr><td>存在多个数据源（远端 + 本地缓存）、需要切换实现（第三方登录）、要给测试提供 Fake</td><td>定义 <code>abstract interface class XxxRepository</code>，实现命名为 <code>ApiXxxRepository</code> / <code>LocalXxxRepository</code></td></tr>
+<tr><td>简单的列表 / 详情，只有一个远端数据源</td><td>省掉 Repository，Notifier 直接用 <code>xxxDataSourceProvider</code>；测试时替换 Dio 的 <code>HttpClientAdapter</code></td></tr>
+</table></div>
+<div class="note"><b>必须</b>：<code>providers/models/</code> 只放页面状态和本地实体，不放带接口协议字段的模型；DataSource、Provider 文件里不定义模型类。</div>
+<h3>建议预置的基础模块</h3>
+<div class="tbl"><table>
+<tr><th>模块</th><th>职责</th><th>对外公开</th></tr>
+<tr><td><code>startup</code></td><td>启动页（配置校验、会话恢复）、启动失败页</td><td><code>StartupPage</code>、<code>BootstrapFailureApp</code></td></tr>
+<tr><td><code>auth</code></td><td>登录、注册、找回密码、会话持久化</td><td><code>authSessionProvider</code>（<code>AsyncNotifierProvider&lt;_, Session?&gt;</code>）</td></tr>
+<tr><td><code>app_shell</code></td><td>主框架、底部 Tab</td><td><code>MainShellPage</code></td></tr>
+<tr><td><code>settings</code></td><td>语言、主题、关于、日志上传</td><td><code>settingsProvider</code></td></tr>
+<tr><td><code>web</code></td><td>通用 WebView 页（协议、H5 活动）</td><td><code>WebPage</code></td></tr>
+</table></div>
+</section>
+
+<section id="s8">
+<h2><span class="no">08</span>接口与模型归位</h2>
+<p>后端字段命名特殊（例如做了混淆、字段带前后缀）时，把所有协议相关代码集中在 <code>core/api</code> 和 <code>core/models</code>，以后改协议只需要动这两个目录。</p>
+<div class="tbl"><table>
+<tr><th>类别</th><th>位置</th><th>命名 / 形态</th></tr>
+<tr><td>接口路径</td><td><code>core/api/&lt;domain&gt;_api.dart</code></td><td><code>class UserApi { UserApi._(); static const String myInfo = '/user/my/info'; }</code>，每个常量写上 <code>///</code> 注释说明用途和请求方法</td></tr>
+<tr><td>入参模型</td><td><code>core/models/api_request_models.dart</code></td><td><code>ApiRequest</code> + 字段名按字母排序拼接 + <code>Model</code>；调用处传 <code>.toJson()</code>，同样字段组合的接口共用一个模型</td></tr>
+<tr><td>接口实体</td><td><code>core/models/api_&lt;domain&gt;_entity.dart</code></td><td>结构与协议一一对应，字段全部可空，<code>@JsonSerializable</code> 生成 <code>.g.dart</code></td></tr>
+<tr><td>业务模型</td><td><code>core/models/&lt;domain&gt;_models.dart</code></td><td>非空字段、有默认值；<code>fromJson</code> 只从实体取值，自己不写字段 key</td></tr>
+<tr><td>响应信封 / 零散字段</td><td><code>core/models/api_envelope.dart</code>、<code>api_response_parsers.dart</code></td><td>code / msg / data 的解析；不值得建实体的个别字段在这里统一解析</td></tr>
+<tr><td>非 HTTP 协议模型</td><td><code>core/models/protocol/</code>（建议）</td><td>IM 自定义消息、RTC 信令、推送指令等</td></tr>
+<tr><td>统一导出</td><td><code>core/api/index.dart</code>、<code>core/models/index.dart</code></td><td>用 <code>library;</code> + <code>export</code>，业务侧一行 import</td></tr>
+</table></div>
+<div class="note warn">如果后端字段是普通的 camelCase，可以把“实体 + 业务模型”两层合成一层：业务模型直接加 <code>@JsonSerializable</code>，保留 <code>core/models</code> 集中存放这一条即可。</div>
+</section>
+
+<section id="s9">
+<h2><span class="no">09</span>Riverpod 使用约定</h2>
+<div class="tbl"><table>
+<tr><th>场景</th><th>Provider 类型</th><th>示例</th></tr>
+<tr><td>无状态依赖（Client、DataSource、Repository）</td><td><code>Provider&lt;T&gt;</code></td><td><code>final feedDataSourceProvider = Provider((ref) =&gt; FeedRemoteDataSource(ref.watch(apiClientProvider)));</code></td></tr>
+<tr><td>需要在 bootstrap 注入的依赖</td><td><code>Provider&lt;T&gt;</code>，默认抛异常</td><td><code>Provider&lt;SettingsStore&gt;((ref) =&gt; throw StateError('Override at bootstrap'))</code></td></tr>
+<tr><td>页面异步状态（列表、详情）</td><td><code>AsyncNotifierProvider.autoDispose</code></td><td><code>class FeedNotifier extends AutoDisposeAsyncNotifier&lt;FeedState&gt;</code></td></tr>
+<tr><td>带参数的页面状态</td><td><code>.autoDispose.family</code></td><td><code>userDetailProvider(userId)</code></td></tr>
+<tr><td>全局状态（会话、设置）</td><td><code>AsyncNotifierProvider</code> / <code>NotifierProvider</code>（不加 autoDispose）</td><td><code>authSessionProvider</code>、<code>settingsProvider</code></td></tr>
+<tr><td>表单 / 本地同步状态</td><td><code>NotifierProvider.autoDispose</code></td><td><code>registrationProvider</code></td></tr>
+<tr><td>启动时触发、不需要等待的初始化</td><td><code>FutureProvider</code></td><td><code>xxxStartupProvider</code>，在 App 的 build 里 watch</td></tr>
+</table></div>
+<h3>编码规则</h3>
+<ul>
+<li><b>必须</b>：<code>build</code> 里用 <code>ref.watch</code>，事件回调里用 <code>ref.read(xxx.notifier)</code>；只关心部分字段时用 <code>select</code>，减少重建。</li>
+<li><b>必须</b>：Notifier 里新增的 Stream / Timer / Controller 监听，要在 <code>ref.onDispose</code> 里取消；Widget 里新增的监听，要在 <code>dispose</code> 里取消。</li>
+<li><b>必须</b>：页面状态用不可变类，配 <code>copyWith</code>；不要直接修改 <code>state.value</code> 里的集合。</li>
+<li><b>建议</b>：异步回写前检查当前请求是否还有效（generation / 请求序号），丢弃过期请求的结果，避免切换 Tab 或销毁后旧请求覆盖新状态。</li>
+<li><b>建议</b>：<code>build</code> 中 watch 会话 / 语言，切换账号或语言时自动重新加载；未登录时抛 <code>AppError(AppErrorKind.unauthorized)</code>。</li>
+<li><b>建议</b>：页面统一用 <code>AsyncValue.when</code>，分别渲染 <code>AppLoadingView</code> / <code>AppErrorView</code> / <code>AppEmptyView</code>。</li>
+</ul>
+<pre><code>final xxxProvider =
+    AsyncNotifierProvider.autoDispose&lt;XxxNotifier, XxxState&gt;(XxxNotifier.new);
+
+class XxxNotifier extends AutoDisposeAsyncNotifier&lt;XxxState&gt; {
+  int _generation = 0;
+
+  @override
+  Future&lt;XxxState&gt; build() async {
+    final generation = ++_generation;
+    ref.onDispose(() =&gt; ++_generation);           <span class="c">// 销毁后作废进行中的请求</span>
+    final session = ref.watch(authSessionProvider).valueOrNull;
+    if (session == null) throw const AppError(AppErrorKind.unauthorized);
+    final items = await ref.watch(xxxDataSourceProvider).fetchList(page: 1);
+    return XxxState(items: items);
+  }
+
+  Future&lt;void&gt; loadMore() async {
+    final current = state.valueOrNull;
+    if (current == null || current.loadingMore) return;
+    final generation = _generation;
+    state = AsyncData(current.copyWith(loadingMore: true));
+    final next = await ref.read(xxxDataSourceProvider).fetchList(page: current.page + 1);
+    if (generation != _generation) return;        <span class="c">// 过期结果直接丢弃</span>
+    state = AsyncData(current.appended(next));
+  }
+}</code></pre>
+</section>
+
+<section id="s10">
+<h2><span class="no">10</span>路由约定</h2>
+<ul>
+<li><code>route_names.dart</code>：<code>abstract final class RouteNames</code>，每个路由成对声明 <code>xxx</code>（name，kebab-case）和 <code>xxxPath</code>（path）。跳转统一用 <code>context.pushNamed(RouteNames.xxx)</code>，业务代码不写路径字符串。</li>
+<li><code>app_router.dart</code>：<code>final routerProvider = Provider&lt;GoRouter&gt;(...)</code>；通过 <code>ref.listen(authSessionProvider)</code> 触发 <code>refreshListenable</code>，在全局 <code>redirect</code> 中统一处理“配置无效 → 启动页 / 未登录 → 登录页 / 已登录访问登录页 → 首页”，并通过 <code>from</code> 参数登录后返回原页面。</li>
+<li>底部 Tab 用 <code>StatefulShellRoute.indexedStack</code>，每个 Tab 保留自己的导航栈。</li>
+<li><code>observers</code> 里加 <code>FlutterSmartDialog.observer</code>，离开页面时清理弹窗。</li>
+<li>路由参数：path 参数传 ID，复杂对象用 <code>extra</code>，页面要能处理 <code>extra</code> 为空的情况（冷启动 / 深链）。</li>
+<li><b>建议</b>：路由超过约 30 条时，按模块拆成 <code>features/&lt;x&gt;/&lt;x&gt;_routes.dart</code>，每个文件导出 <code>List&lt;RouteBase&gt;</code>，<code>app_router.dart</code> 只负责汇总和守卫。</li>
+</ul>
+</section>
+
+<section id="s11">
+<h2><span class="no">11</span>多环境配置（flavor + dart-define）</h2>
+<div class="tbl"><table>
+<tr><th>层面</th><th>做法</th></tr>
+<tr><td>原生</td><td>Android <code>productFlavors</code>（applicationId、app_name、签名），iOS 用 scheme + xcconfig；<code>pubspec.yaml</code> 里设置 <code>flutter: default-flavor: dev</code></td></tr>
+<tr><td>Dart</td><td>运行参数放在 <code>.env.&lt;flavor&gt;.json</code>，通过 <code>--dart-define-from-file</code> 注入；<code>AppEnvironment</code> 用 <code>const String.fromEnvironment</code> 读取，并提供 <code>isConfigured</code> 校验</td></tr>
+<tr><td>Provider</td><td><code>appEnvironmentProvider</code>，测试时 override 成测试配置</td></tr>
+<tr><td>文档</td><td><code>docs/dart-defines.example.json</code> 列出全部字段，真实值不提交</td></tr>
+<tr><td>IDE</td><td>需要共享运行配置时提交 <code>.vscode/launch.json</code> 或项目根目录 <code>.run/*.run.xml</code>（不放在 .idea 下）</td></tr>
+</table></div>
+<pre><code>fvm flutter run --flavor dev  --dart-define-from-file=.env.dev.json
+fvm flutter build apk --flavor prod --dart-define-from-file=.env.prod.json</code></pre>
+<div class="note warn">本地数据库名之类的值发布后不能再改（例如 <code>DATABASE_NAME</code>），改了会导致老用户数据读不到。</div>
+</section>
+
+<section id="s12">
+<h2><span class="no">12</span>国际化与静态资源</h2>
+<h3>l10n.yaml</h3>
+<pre><code>arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-dir: lib/l10n</code></pre>
+<ul>
+<li><code>pubspec.yaml</code> 中设置 <code>flutter: generate: true</code>；生成文件和 ARB 放在一起并提交，拉下代码不用先生成也能编译。</li>
+<li><b>必须</b>：界面文案只写在 ARB 里，模板语言是 <code>app_en.arb</code>，key 用 lowerCamelCase，按模块加前缀（例如 <code>feedPublishTitle</code>）。</li>
+<li>语言回退逻辑（简繁中文、不支持的语言回退 en）统一放在 <code>settings</code> 模块的 <code>resolveAppLocale</code>。</li>
+</ul>
+<h3>assets/</h3>
+<pre><code>assets/
+├── images/        <span class="c"># 通用图片</span>
+├── icons/         <span class="c"># 通用图标（svg / png）</span>
+├── animation/     <span class="c"># lottie json</span>
+├── audio/
+├── &lt;feature&gt;/     <span class="c"># 按业务模块分目录：login/ home/ message/ profile/ ...</span>
+└── tab/           <span class="c"># 底部 Tab 图标</span></code></pre>
+<p>每个目录都要在 <code>pubspec.yaml</code> 的 <code>assets</code> 中声明。<b>建议</b>：资源路径集中在 <code>core/constants/app_assets.dart</code>（或用 flutter_gen 生成），不在页面里写资源路径字符串。</p>
+</section>
+
+<section id="s13">
+<h2><span class="no">13</span>测试目录</h2>
+<pre><code>test/
+├── app/                        <span class="c"># 路由守卫、App 重建等</span>
+├── core/
+│   ├── network/                <span class="c"># 协议、请求头、HTTP 错误映射</span>
+│   └── logging/
+├── features/
+│   └── &lt;feature&gt;/
+│       ├── xxx_test.dart       <span class="c"># Provider / 协议单元测试</span>
+│       └── xxx_page_test.dart  <span class="c"># Widget 测试</span>
+├── support/                    <span class="c"># 测试辅助：Fake 与工具</span>
+│   ├── api_adapter.dart        <span class="c"># FixtureAdapter implements HttpClientAdapter：按路径返回固定 JSON，记录请求</span>
+│   ├── memory_session_store.dart <span class="c"># 内存版存储</span>
+│   └── fake_xxx.dart           <span class="c"># 三方 SDK 的 Fake（内购、语音识别等）</span>
+└── widget_test.dart</code></pre>
+<ul>
+<li>目录结构对应 <code>lib/</code>，文件名以 <code>_test.dart</code> 结尾。</li>
+<li>通过 <code>ProviderScope(overrides: [...])</code> / <code>ProviderContainer</code> 替换依赖：Dio 的 <code>httpClientAdapter</code> 换成 <code>FixtureAdapter</code>，存储换成内存实现，<code>appEnvironmentProvider</code> 换成测试配置。</li>
+<li>测试数据直接用协议 JSON（<code>Map&lt;String, Object?&gt;</code>），连同解析一起测到。</li>
+<li>Widget / 单元测试代替不了真机验收；登录、支付、IM、音视频等三方 SDK 需要单独列真机验收清单。</li>
+</ul>
+</section>
+
+<section id="s14">
+<h2><span class="no">14</span>命名规范速查</h2>
+<div class="tbl"><table>
+<tr><th>对象</th><th>文件名</th><th>类 / 变量名</th></tr>
+<tr><td>页面</td><td><code>xxx_page.dart</code></td><td><code>XxxPage</code>（<code>ConsumerWidget</code> / <code>ConsumerStatefulWidget</code>）</td></tr>
+<tr><td>组件 / 弹窗 / 面板</td><td><code>xxx_card.dart</code> / <code>xxx_dialog.dart</code> / <code>xxx_sheet.dart</code></td><td><code>XxxCard</code>；文件内私有子组件以 <code>_</code> 开头</td></tr>
+<tr><td>Provider / Notifier</td><td><code>xxx_provider.dart</code></td><td><code>xxxProvider</code> + <code>XxxNotifier</code></td></tr>
+<tr><td>依赖 Provider</td><td>同上或 <code>xxx_repository_provider.dart</code></td><td><code>xxxDataSourceProvider</code>、<code>xxxRepositoryProvider</code></td></tr>
+<tr><td>启动初始化</td><td><code>xxx_service.dart</code></td><td><code>xxxStartupProvider</code></td></tr>
+<tr><td>远端数据源</td><td><code>xxx_remote_data_source.dart</code></td><td><code>XxxRemoteDataSource</code>（构造参数 <code>ApiClient</code>）</td></tr>
+<tr><td>本地数据源</td><td><code>xxx_local_data_source.dart</code> / <code>xxx_store.dart</code></td><td><code>XxxLocalDataSource</code> / <code>XxxStore</code></td></tr>
+<tr><td>仓库</td><td><code>xxx_repository.dart</code></td><td><code>abstract interface class XxxRepository</code> + <code>ApiXxxRepository</code></td></tr>
+<tr><td>页面状态</td><td><code>providers/models/xxx_state.dart</code></td><td><code>XxxState</code>（不可变，带 <code>copyWith</code>）</td></tr>
+<tr><td>接口路径</td><td><code>core/api/xxx_api.dart</code></td><td><code>XxxApi.someAction</code></td></tr>
+<tr><td>接口实体 / 入参</td><td><code>core/models/api_xxx_entity.dart</code></td><td><code>ApiXxxEntity</code> / <code>ApiRequestAbcModel</code></td></tr>
+<tr><td>业务模型</td><td><code>core/models/xxx_models.dart</code></td><td><code>Xxx</code>（不带 Api 前缀）</td></tr>
+<tr><td>路由</td><td><code>route_names.dart</code></td><td><code>RouteNames.userDetail = 'user-detail'</code>、<code>userDetailPath = '/users/:userId'</code></td></tr>
+<tr><td>目录</td><td colspan="2">全部 snake_case，模块名用名词：<code>auth</code>、<code>account_security</code>、<code>messaging</code></td></tr>
+</table></div>
+<p><b>import 约定（建议）</b>：跨层 import 用 <code>package:&lt;app&gt;/...</code>，同一模块内部用相对路径；避免出现 <code>../../../../</code> 这种深层相对路径。</p>
+</section>
+
+<section id="s15">
+<h2><span class="no">15</span>工程与提交规范（AGENTS.md 模板）</h2>
+<pre><code># 仓库工作规则
+
+## 开发规则
+- 使用 `fvm` 执行 Flutter 和 Dart 命令。
+- 只格式化本次修改的文件，禁止对整个项目执行格式化。
+- 保留已有改动，不得用 `git reset`、`git checkout --` 覆盖或丢弃。
+- 未修改依赖时，不得更新 `pubspec.lock`、`Podfile.lock`。
+- 只修改当前问题涉及的代码，不顺手重构无关代码。
+- 新增 Event、Stream 或 Controller 监听时，必须在对应生命周期结束时取消。
+- 回复、项目文档、代码注释优先使用中文。
+
+## 临时文件
+- 只为验证本次修改新增的测试文件，验证通过后删除（除非要求保留）。
+
+## 完成前验证
+- 运行相关测试与静态分析；运行 `git diff --check`。
+- 验证失败不得宣称已修复；未经要求不提交、不推送。</code></pre>
+<h3>常用命令</h3>
+<pre><code>fvm flutter pub get
+fvm dart run build_runner build --delete-conflicting-outputs   <span class="c"># json_serializable / Isar 生成</span>
+fvm flutter gen-l10n
+fvm dart format &lt;本次修改的文件&gt;
+fvm flutter analyze
+fvm flutter test
+git diff --check</code></pre>
+<div class="note">pub 用了镜像时（例如 <code>PUB_HOSTED_URL=https://pub.flutter-io.cn</code>），所有人都要用同一个镜像，在 README 里写明，否则 <code>pubspec.lock</code> 会被反复改写。</div>
+</section>
+
+<section id="s16">
+<h2><span class="no">16</span>新项目初始化清单</h2>
+<ul class="check">
+<li><code>fvm use &lt;version&gt;</code> 生成 <code>.fvmrc</code>；<code>flutter create --org &lt;org&gt; &lt;name&gt;</code></li>
+<li>建好 <code>lib/{app,core,features,shared,l10n}</code> 骨架，<code>main.dart</code> 只调用 <code>bootstrap()</code></li>
+<li>从模板复制 <code>core/</code>（config、network、error、logging、storage、dialogs、widgets），把项目名和协议相关部分改掉</li>
+<li>预置 <code>startup</code>、<code>auth</code>、<code>app_shell</code>、<code>settings</code> 四个模块和 <code>routerProvider</code> 守卫</li>
+<li>Android <code>productFlavors</code> / iOS scheme；<code>.env.&lt;flavor&gt;.json</code> + <code>docs/dart-defines.example.json</code>；更新 .gitignore</li>
+<li><code>l10n.yaml</code>、<code>app_en.arb</code>、<code>generate: true</code></li>
+<li><code>analysis_options.yaml</code>：<code>flutter_lints</code>，exclude <code>plugins/**</code>、<code>**/*.g.dart</code></li>
+<li><code>test/support/</code>：<code>FixtureAdapter</code>、内存存储；写一个冒烟测试 <code>widget_test.dart</code></li>
+<li><code>README.md</code>（环境 / 运行 / 生成 / 目录）与 <code>AGENTS.md</code>（第 15 节）</li>
+<li>CI：analyze + test + <code>git diff --check</code></li>
+</ul>
+</section>
+
+<section id="s17">
+<h2><span class="no">17</span>常见反例</h2>
+<p>下面这些写法和本规范不一致，新项目不要采用。</p>
+<div class="tbl"><table>
+<tr><th>反例</th><th>问题</th><th>新项目做法</th></tr>
+<tr><td><code>core/network/dio_provider.dart</code> 引用了 <code>features/settings/providers/settings_provider.dart</code>；<code>core/database/isar_provider.dart</code> 引用了某个业务模块的模型</td><td>core 反向依赖 features，core 无法独立复用，模块之间也容易形成循环</td><td>core 定义抽象 Provider（例如 <code>requestLanguageProvider</code>、<code>databaseSchemasProvider</code>），由 feature 层或 bootstrap override</td></tr>
+<tr><td><code>app/router/app_router.dart</code> 有数百行，import 了全部页面</td><td>多人修改容易冲突，阅读成本高</td><td>按模块拆 <code>&lt;x&gt;_routes.dart</code>，<code>app_router.dart</code> 只做汇总和守卫</td></tr>
+<tr><td>大量使用相对路径 import，常见 <code>../../../../core/...</code></td><td>移动文件时容易出错，层级关系看不清</td><td>跨层用 <code>package:</code> import，可开启 lint <code>always_use_package_imports</code> 或 <code>prefer_relative_imports</code>，两者选一个</td></tr>
+<tr><td><code>core/widgets</code> 与 <code>shared/widgets</code> 并存，边界不清楚</td><td>新组件不知道该放哪</td><td>core/widgets 只放无业务语义的组件；带业务语义、跨模块的组件放 shared/widgets</td></tr>
+<tr><td><code>core/models_other/</code></td><td>目录名不表意</td><td>改成 <code>core/models/protocol/</code> 或 <code>core/protocol/</code></td></tr>
+<tr><td>一个模块直接 new 另一个模块的 DataSource（例如模块 A 直接使用模块 B 的 <code>XxxRemoteDataSource</code>）</td><td>模块之间耦合到内部实现</td><td>共用的接口下沉到 core，或由被依赖的模块公开一个 Provider</td></tr>
+<tr><td>App 的 build 里 watch 了多个 feature 的 startupProvider</td><td>app 层和各模块的初始化耦合</td><td>可以接受；初始化项较多时，汇总成一个 <code>appStartupProvider</code> 统一 watch</td></tr>
+</table></div>
+</section>
+
+<footer>
+文中代码是模板写法，没有在新项目中实际编译运行过。
+</footer>
+</main>
+</div>
+</body>
+</html>

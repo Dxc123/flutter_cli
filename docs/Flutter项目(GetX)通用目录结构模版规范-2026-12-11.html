@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flutter GetX 目录规范 2026-12-11</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#ffffff; --ink:#1d1f23; --muted:#5d6470; --line:#e3e4e1;
+  --accent:#6a3fb5; --accent-soft:#efe8fa; --warn:#9a5b00; --warn-soft:#fbf0dc;
+  --bad:#a2312b; --bad-soft:#f8e3e1; --ok:#2f7a3a; --ok-soft:#e3f2e5;
+  --code-bg:#f1f2ef; --code-ink:#24292f;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171a; --panel:#1d2024; --ink:#e7e8ea; --muted:#9aa1ab; --line:#2e3238;
+    --accent:#b597ec; --accent-soft:#2a2238; --warn:#e3b05c; --warn-soft:#352a17;
+    --bad:#ef8a83; --bad-soft:#3a1f1d; --ok:#7fcf8a; --ok-soft:#1b3220;
+    --code-bg:#24282d; --code-ink:#dfe3e8;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171a; --panel:#1d2024; --ink:#e7e8ea; --muted:#9aa1ab; --line:#2e3238;
+  --accent:#b597ec; --accent-soft:#2a2238; --warn:#e3b05c; --warn-soft:#352a17;
+  --bad:#ef8a83; --bad-soft:#3a1f1d; --ok:#7fcf8a; --ok-soft:#1b3220;
+  --code-bg:#24282d; --code-ink:#dfe3e8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 var(--sans)}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px 28px 20px;border-right:1px solid var(--line)}
+nav.toc .brand{font-weight:700;font-size:14px;margin-bottom:14px;color:var(--ink)}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;font-size:13.5px;padding:3px 8px;border-radius:6px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+main{padding:36px 44px 80px;min-width:0}
+header.hero{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:8px}
+header.hero h1{font-size:28px;line-height:1.3;margin:0 0 8px}
+header.hero p{margin:4px 0;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{font:12px/1 var(--mono);padding:5px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+section{padding-top:30px}
+h2{font-size:21px;margin:0 0 12px;padding-top:4px}
+h2 .no{color:var(--accent);font-family:var(--mono);margin-right:8px}
+h3{font-size:16px;margin:22px 0 8px}
+p{margin:8px 0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--code-bg);color:var(--code-ink);padding:1px 5px;border-radius:4px}
+pre{font:13px/1.6 var(--mono);background:var(--code-bg);color:var(--code-ink);padding:14px 16px;border-radius:8px;overflow-x:auto;margin:10px 0;border:1px solid var(--line)}
+pre code{background:none;padding:0;font-size:inherit}
+pre .c{color:var(--muted)}
+pre .k{color:var(--accent);font-weight:600}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td code{white-space:nowrap}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.layers{display:grid;gap:8px;margin:14px 0}
+.layer{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.layer b{font-family:var(--mono);color:var(--accent)}
+.layer span{color:var(--muted);font-size:14px}
+.arrow{text-align:center;color:var(--muted);font-size:13px;margin:-2px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}
+.flow .n{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:13px var(--mono)}
+.flow .a{color:var(--muted)}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:3px 0}
+.check li{list-style:none;margin-left:-22px;padding-left:24px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--accent)}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--bad);font-weight:600}
+footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:16px}
+  nav.toc .links{display:flex;flex-wrap:wrap;gap:2px}
+  main{padding:20px 16px 60px}
+  .layer{grid-template-columns:1fr;gap:2px}
+  header.hero h1{font-size:23px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <div class="brand">目录</div>
+  <div class="links">
+  <a href="#s1">1. 适用范围与技术栈</a>
+  <a href="#s2">2. 仓库根目录</a>
+  <a href="#s3">3. lib 目录总览</a>
+  <a href="#s4">4. 分层与依赖规则</a>
+  <a href="#s5">5. app 启动流程</a>
+  <a href="#s6">6. core 层</a>
+  <a href="#s7">7. 页面模块（一个页面）</a>
+  <a href="#s8">8. 接口与模型归位</a>
+  <a href="#s9">9. GetX 约定</a>
+  <a href="#s10">10. 路由（一个路由）</a>
+  <a href="#s11">11. 多环境配置</a>
+  <a href="#s12">12. 国际化与资源</a>
+  <a href="#s13">13. 测试目录</a>
+  <a href="#s14">14. 命名规范速查</a>
+  <a href="#s15">15. 工程与提交规范</a>
+  <a href="#s16">16. 新项目初始化清单</a>
+  <a href="#s17">17. GetX 常见误用</a>
+  </div>
+</nav>
+<main>
+<header class="hero">
+  <h1>Flutter 项目（GetX）通用目录结构模版规范（2026-12-11）</h1>
+  <p>新建 Flutter 项目的目录与分层约定：状态管理、依赖注入、路由、国际化、轻量存储统一使用 GetX 系列（<code>GetxController</code> / <code>Bindings</code> / <code>GetPage</code> / <code>Translations</code> / <code>GetStorage</code>），本地数据库使用 <code>isar_community</code>。</p>
+  <p><b>页面与路由的目录和写法以 <code>getx_demo</code> 为准</b>（即 get_cli 生成的结构）：一个页面一个 <code>lib/app/modules/&lt;page&gt;/</code> 目录，内含 <code>bindings/</code>、<code>controllers/</code>、<code>views/</code>；路由集中在 <code>lib/app/routes/app_pages.dart</code> + <code>app_routes.dart</code>（<code>Routes</code> / <code>_Paths</code>）。见第 7、10 节。</p>
+  <p>写着“必须”的是硬性约定，写着“建议”的可以按项目规模取舍。第 17 节列出 GetX 项目里常见、但本规范不允许的写法。</p>
+  <div class="tags">
+    <span class="tag">get_cli 目录结构</span><span class="tag">get 4.7.x</span><span class="tag">GetPage + Bindings</span><span class="tag">dio</span><span class="tag">json_serializable</span><span class="tag">GetX Translations</span><span class="tag">fvm</span>
+  </div>
+</header>
+
+<section id="s1">
+<h2><span class="no">01</span>适用范围与技术栈基线</h2>
+<p>适用于中大型移动端 App（Android / iOS），需要多环境（flavor）、多语言、接口统一封装、按页面分工协作，并且团队选定 GetX 作为状态管理的项目。</p>
+<div class="tbl"><table>
+<tr><th>关注点</th><th>选型</th><th>说明</th></tr>
+<tr><td>状态管理</td><td><code>get</code>（与 getx_demo 一致：<code>^4.7.3</code>）</td><td><code>GetxController</code> 管页面状态，<code>.obs</code> + <code>Obx</code> 驱动刷新；列表 / 详情用 <code>StateMixin</code>；不混用其他状态管理 / 依赖注入库</td></tr>
+<tr><td>依赖注入</td><td>GetX DI</td><td>页面级依赖在页面自己的 <code>Bindings</code> 中注册；全局单例用 <code>GetxService</code> + <code>permanent: true</code></td></tr>
+<tr><td>路由</td><td>GetX 命名路由</td><td><code>AppPages.routes</code>（<code>GetPage</code> 列表）+ <code>Routes</code> / <code>_Paths</code> 常量 + <code>GetMiddleware</code> 守卫；跳转统一 <code>Get.toNamed(Routes.XXX)</code>，返回 <code>Get.back()</code>；<b>不用</b> go_router / auto_route / <code>Navigator.push</code></td></tr>
+<tr><td>页面代码生成（可选）</td><td><code>get_cli</code></td><td><code>get create page:&lt;name&gt;</code> 生成 bindings / controllers / views 三件套并写入路由；生成后必须人工检查两个路由文件（见第 10 节）</td></tr>
+<tr><td>网络</td><td><code>dio</code></td><td>外面统一包一层 <code>ApiClient</code>，业务层不直接用 Dio；<b>不用</b> <code>GetConnect</code>（get_cli 的 <code>create provider</code> 生成的是 GetConnect，不使用）</td></tr>
+<tr><td>序列化</td><td><code>json_annotation</code> + <code>json_serializable</code> + <code>build_runner</code></td><td>生成 <code>*.g.dart</code></td></tr>
+<tr><td>轻量存储</td><td><code>get_storage</code> / <code>flutter_secure_storage</code></td><td>普通设置、轻量缓存用 GetStorage（通过 <code>SettingsStore</code> 封装）；token 等会话凭证用 secure storage；<b>不用</b> <code>shared_preferences</code>，避免两套 KV</td></tr>
+<tr><td>本地数据库（按需）</td><td><code>isar_community</code> + <code>isar_community_flutter_libs</code>，dev：<code>isar_community_generator</code></td><td>Isar 3.x 的社区维护版（与本机 pub 缓存一致：<code>3.4.1</code>，三个包版本保持一致）；在 bootstrap 中打开，包成 <code>DatabaseService</code> 注册；<b>不</b>与 <code>isar</code> / <code>isar_plus</code> 混用</td></tr>
+<tr><td>弹窗 / Toast</td><td><code>flutter_smart_dialog</code></td><td>统一封装在 <code>core/dialogs/app_dialogs.dart</code>；业务不直接调用 <code>Get.dialog</code> / <code>Get.snackbar</code></td></tr>
+<tr><td>屏幕适配（按需）</td><td><code>flutter_screenutil</code></td><td>按设计稿尺寸使用 <code>.w/.h/.sp</code></td></tr>
+<tr><td>国际化</td><td>GetX <code>Translations</code> + <code>.tr</code></td><td>文案放在 <code>lib/l10n/langs/*.dart</code>，key 统一取自 <code>LocaleKeys</code>；切换语言用 <code>Get.updateLocale</code>；<b>不用</b> gen-l10n / ARB / <code>AppLocalizations</code>。<code>flutter_localizations</code> 只为 Material 组件自带文案保留</td></tr>
+<tr><td>日志</td><td><code>logging</code></td><td>由 <code>core/logging</code> 统一初始化；GetX 自带日志关掉（<code>enableLog: false</code>）或用 <code>logWriterCallback</code> 转给 <code>appLogger</code></td></tr>
+<tr><td>SDK 版本</td><td><code>fvm</code></td><td>Flutter / Dart 命令必须通过 <code>fvm</code> 执行，版本写在 <code>.fvmrc</code></td></tr>
+</table></div>
+<div class="note warn"><b>GetX 版本</b>：保持 4.x（<code>^4.7.3</code> 不会升到 5.x）。5.x 的 API（<code>Bindings</code>→<code>Binding</code>、路由等）有破坏性变化，升级要单独立项评估。</div>
+
+</section>
+
+<section id="s2">
+<h2><span class="no">02</span>仓库根目录</h2>
+<pre><code>&lt;project&gt;/
+├── android/                    <span class="c"># 原生工程：productFlavors（dev / staging / prod）、签名配置</span>
+├── ios/                        <span class="c"># 原生工程：scheme / xcconfig 按 flavor 区分</span>
+├── assets/                     <span class="c"># 静态资源，按业务模块分子目录（见第 12 节）</span>
+├── docs/                       <span class="c"># 项目文档：配置说明、接口清单、架构决策等</span>
+│   └── dart-defines.example.json  <span class="c"># 环境变量样例（只放字段，不放真实值）</span>
+├── lib/                        <span class="c"># Dart 源码（见第 3 节）</span>
+├── plugins/                    <span class="c">#（可选）随仓库提供的本地插件，用 path 依赖引入，analyzer 排除</span>
+├── scripts/                    <span class="c">#（可选）工程脚本：配置注入、文案导入等</span>
+├── test/                       <span class="c"># 测试，目录结构对应 lib/（见第 13 节）</span>
+├── .env.dev.json               <span class="c"># 本地 dart-define 文件，被 .gitignore 忽略</span>
+├── .env.prod.json
+├── .fvmrc                      <span class="c"># 锁定 Flutter 版本</span>
+├── AGENTS.md                   <span class="c"># 仓库工作规则（人和 AI 代理共用，见第 15 节）</span>
+├── README.md                   <span class="c"># 环境、运行、代码生成、目录说明</span>
+├── analysis_options.yaml       <span class="c"># flutter_lints + exclude plugins/**、生成文件</span>
+└── pubspec.yaml</code></pre>
+<div class="note"><b>必须</b>：<code>.env.*</code>、<code>*.jks</code>、<code>*.keystore</code>、<code>*.p12</code>、<code>*.mobileprovision</code> 加入 <code>.gitignore</code>；签名文件和密钥只放在本地或 CI 密钥库，不提交到仓库。</div>
+</section>
+
+<section id="s3">
+<h2><span class="no">03</span>lib 目录总览</h2>
+<pre><code>lib/
+├── main.dart                   <span class="c"># 只有一行：Future&lt;void&gt; main() =&gt; bootstrap();</span>
+├── bootstrap.dart              <span class="c"># 启动初始化：日志、环境、GetStorage / DB / Settings 的 Get.putAsync，失败页兜底</span>
+│
+├── app/                        <span class="c"># 应用代码（与 getx_demo 的 lib/app 对应）</span>
+│   ├── app.dart                <span class="c"># XxxApp：GetMaterialApp、主题、本地化、全局 builder</span>
+│   ├── bootstrap_failure_app.dart  <span class="c"># 启动失败兜底页（不走路由）</span>
+│   ├── bindings/
+│   │   ├── initial_binding.dart       <span class="c"># 全局依赖：Dio、ApiClient、AuthService、SDK Service</span>
+│   │   └── app_request_context.dart   <span class="c"># 实现 core 的 RequestContext，桥接 AuthService / SettingsService</span>
+│   ├── middlewares/
+│   │   ├── auth_middleware.dart       <span class="c"># 配置无效 → 启动页；未登录 → 登录页</span>
+│   │   └── guest_middleware.dart      <span class="c"># 已登录访问登录页 → 首页</span>
+│   ├── routes/                 <span class="c"># 与 getx_demo 相同（见第 10 节）</span>
+│   │   ├── app_pages.dart      <span class="c"># AppPages.INITIAL、AppPages.routes（GetPage 列表）；part 'app_routes.dart'</span>
+│   │   └── app_routes.dart     <span class="c"># part of：Routes（对外完整路径）+ _Paths（私有路径片段）</span>
+│   ├── modules/                <span class="c"># 一个页面一个目录（与 getx_demo 相同，见第 7 节）</span>
+│   │   ├── splash/             <span class="c"># 启动页：配置校验、会话恢复</span>
+│   │   ├── login/
+│   │   ├── home/               <span class="c"># 主框架：底部 Tab 容器</span>
+│   │   ├── message/            <span class="c"># Tab 页</span>
+│   │   ├── discover/           <span class="c"># Tab 页</span>
+│   │   ├── me/                 <span class="c"># Tab 页</span>
+│   │   ├── conversation/       <span class="c"># 普通二级页面</span>
+│   │   ├── settings/
+│   │   └── &lt;page&gt;/
+│   │       ├── bindings/&lt;page&gt;_binding.dart
+│   │       ├── controllers/&lt;page&gt;_controller.dart
+│   │       └── views/&lt;page&gt;_view.dart
+│   ├── data/                   <span class="c"># 业务数据层，按业务域分目录，多个页面共用</span>
+│   │   ├── database_schemas.dart  <span class="c"># appSchemas：汇总所有 Isar collection 的 Schema，bootstrap 传给 DatabaseService</span>
+│   │   └── &lt;domain&gt;/           <span class="c"># &lt;domain&gt;_remote_data_source.dart / _local_data_source.dart / _repository.dart</span>
+│   │       └── records/        <span class="c">#（按需）Isar collection：xxx_record.dart + xxx_record.g.dart</span>
+│   ├── services/               <span class="c"># 全局 GetxService：auth_service、settings_service、xxx_sdk_service</span>
+│   └── theme/
+│       └── app_theme.dart      <span class="c"># ThemeData、颜色、字体</span>
+│
+├── core/                       <span class="c"># 基础设施，与业务无关，可整体复制到新项目</span>
+│   ├── api/                    <span class="c"># 接口路径常量（XxxApi）+ index.dart 统一导出</span>
+│   ├── config/                 <span class="c"># AppEnvironment（读取 dart-define）</span>
+│   ├── constants/              <span class="c"># 全局常量、app_assets.dart</span>
+│   ├── database/               <span class="c">#（可选）DatabaseService：打开 / 关闭 Isar（isar_community）</span>
+│   ├── dialogs/                <span class="c"># AppDialogs：确认、输入、Loading、Toast 封装</span>
+│   ├── error/                  <span class="c"># AppError + AppErrorKind（统一错误类型）</span>
+│   ├── logging/                <span class="c"># appLogger、initializeLogging、日志落盘</span>
+│   ├── models/                 <span class="c"># 接口实体 / 入参 / 共享业务模型 + index.dart</span>
+│   ├── network/                <span class="c"># createDio、ApiClient、拦截器、ApiException、RequestContext 抽象</span>
+│   ├── storage/                <span class="c"># SettingsStore 抽象 + GetStorageStore 实现 + StorageKeys</span>
+│   └── widgets/                <span class="c"># 无业务基础组件：Loading / Empty / Error 视图</span>
+│
+├── shared/                     <span class="c"># 跨页面复用的业务组件（带业务语义，但不属于某一个页面）</span>
+│   └── widgets/
+│
+└── l10n/                       <span class="c"># GetX 国际化（见第 12 节）</span>
+    ├── app_translations.dart   <span class="c"># AppTranslations extends Translations</span>
+    ├── app_locales.dart        <span class="c"># 支持的语言、回退语言、系统语言映射</span>
+    ├── locale_keys.dart        <span class="c"># LocaleKeys 文案 key 常量</span>
+    └── langs/                  <span class="c"># en_us.dart / zh_cn.dart / zh_tw.dart</span></code></pre>
+<div class="note">getx_demo 只有 <code>app/modules</code> 和 <code>app/routes</code>，本规范在同一个 <code>app/</code> 下补上 <code>bindings</code>、<code>middlewares</code>、<code>data</code>、<code>services</code>、<code>theme</code>，并在 <code>lib/</code> 下补 <code>core</code>、<code>shared</code>、<code>l10n</code>。<code>modules</code> 与 <code>routes</code> 的写法不变，get_cli 生成的代码可以直接放进来。</div>
+</section>
+
+<section id="s4">
+<h2><span class="no">04</span>分层与依赖规则</h2>
+<p>依赖只能从上往下。下层不知道上层的存在。GetX 的 <code>Get.find</code> 是全局可调的，<b>不会</b>在编译期阻止反向依赖，所以这一节的规则要靠评审和 import 检查守住。</p>
+<div class="layers">
+  <div class="layer"><b>bootstrap / main</b><span>启动入口，可以依赖任何层，负责注册只能异步初始化的依赖</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>app/ 组装层</b><span><code>app.dart</code>、<code>bindings/</code>、<code>routes/</code>、<code>middlewares/</code>、<code>theme/</code>：组装页面和全局依赖，不写业务逻辑</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>app/modules/&lt;page&gt;/</b><span>页面；可以依赖 services、data、shared、core、l10n，以及 <code>Routes</code> 常量</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>app/services/</b><span>全局状态与 SDK 封装；可以依赖 data、core，不能依赖 modules</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>app/data/&lt;domain&gt;/</b><span>DataSource / Repository；只依赖 core，不依赖 services、modules，不出现 <code>.obs</code></span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>shared/</b><span>跨页面业务组件；可以依赖 core、l10n，不能依赖 app/</span></div>
+  <div class="arrow">↓</div>
+  <div class="layer"><b>core/</b><span>基础设施；只依赖 Flutter / 三方包和 <code>l10n</code>（只读 <code>LocaleKeys</code>），<b>不能 import app/、shared，也不能 <code>Get.find</code> 它们的类型</b></span></div>
+</div>
+<div class="tbl"><table>
+<tr><th>规则</th><th>级别</th><th>说明</th></tr>
+<tr><td><code>core</code> 不能 import / <code>Get.find</code> app 层的类型</td><td>必须</td><td>core 需要的业务数据（当前语言、会话 token）由 core 定义抽象，例如 <code>abstract interface class RequestContext { String? get token; String get languageTag; }</code>；在 <code>app/bindings/app_request_context.dart</code> 实现并 <code>Get.put&lt;RequestContext&gt;(...)</code></td></tr>
+<tr><td>页面之间不互相 import</td><td>必须</td><td>A 页面不 import B 页面的 controller / view / binding，跳转只用 <code>Routes.XXX</code>；只有 <code>routes/app_pages.dart</code> import 各页面的 view 和 binding。<b>唯一例外</b>：Tab 容器（<code>home</code>）可以 import 各 Tab 页的 view 和 binding（见第 10 节）</td></tr>
+<tr><td>Widget 不直接发请求、不直接读写数据库</td><td>必须</td><td>View 只通过 <code>controller</code> 访问状态和动作；网络和存储只出现在 <code>app/data</code></td></tr>
+<tr><td>Controller 不持有 <code>BuildContext</code>、Widget；状态里不存翻译后的文案</td><td>必须</td><td>Controller 产出状态、<code>AppErrorKind</code> 或 <code>LocaleKeys</code>，View 显示时再 <code>.tr</code>；Toast / 确认框可以直接 <code>LocaleKeys.xxx.tr</code>；不要在 Controller 里用 <code>Get.context</code></td></tr>
+<tr><td>页面间共享的状态不放在页面 Controller 里</td><td>必须</td><td>放到 <code>app/services/</code> 的 <code>GetxService</code>；不要 <code>Get.find</code> 另一个页面的 Controller</td></tr>
+<tr><td>业务代码不写接口路径字符串和协议字段 key</td><td>必须</td><td>路径放在 <code>core/api</code>，字段 key 放在 <code>core/models</code> 的实体里（见第 8 节）</td></tr>
+</table></div>
+</section>
+
+<section id="s5">
+<h2><span class="no">05</span>app 启动流程</h2>
+<h3>bootstrap.dart 模板</h3>
+<pre><code><span class="k">Future</span>&lt;void&gt; bootstrap() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  initializeLogging();
+  try {
+    <span class="c">// 首帧前必须就绪、或 MyApp.build 里要用的依赖，在这里一次性注册</span>
+    Get.put&lt;AppEnvironment&gt;(AppEnvironment.fromDefines(), permanent: true);
+    await Get.putAsync&lt;SettingsStore&gt;(GetStorageStore.create, permanent: true);    <span class="c">// 内部 GetStorage.init</span>
+    await Get.putAsync&lt;DatabaseService&gt;(                                       <span class="c">// 不用数据库就删掉</span>
+      () =&gt; DatabaseService.open(appSchemas, name: AppConstants.databaseName),
+      permanent: true,
+    );
+    Get.put(SettingsService(Get.find()), permanent: true);                         <span class="c">// MyApp 需要 locale / themeMode</span>
+    runApp(const MyApp());
+  } catch (error, stack) {
+    appLogger.severe('Startup initialization failed', error, stack);
+    await Get.deleteAll(force: true);                   <span class="c">// DatabaseService.onClose 中关闭数据库</span>
+    runApp(BootstrapFailureApp(onRetry: bootstrap));    <span class="c">// 启动失败兜底页，可重试</span>
+  }
+}</code></pre>
+
+<h3>app.dart 模板</h3>
+<pre><code>class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = Get.find&lt;SettingsService&gt;();
+    return GetMaterialApp(
+      initialBinding: InitialBinding(),
+      initialRoute: AppPages.INITIAL,
+      getPages: AppPages.routes,
+      unknownRoute: AppPages.unknown,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: settings.themeMode.value,
+      translations: AppTranslations(),                   <span class="c">// GetX 国际化</span>
+      locale: settings.locale.value,
+      fallbackLocale: AppLocales.fallback,
+      supportedLocales: AppLocales.supported,
+      localizationsDelegates: const [                    <span class="c">// 只为 Material / Cupertino 组件自带文案</span>
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      navigatorObservers: [FlutterSmartDialog.observer],
+      builder: FlutterSmartDialog.init(),
+      enableLog: false,                                  <span class="c">// GetX 日志关掉，或用 logWriterCallback 转给 appLogger</span>
+    );
+  }
+}</code></pre>
+
+<h3>InitialBinding 模板</h3>
+<pre><code>class InitialBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.put(SecureStore(const FlutterSecureStorage()), permanent: true); <span class="c">// 会话凭证</span>
+    Get.put(AuthService(Get.find&lt;SecureStore&gt;()), permanent: true);
+    Get.put&lt;RequestContext&gt;(AppRequestContext(Get.find(), Get.find()), permanent: true);
+    Get.put&lt;Dio&gt;(createDio(Get.find(), Get.find()), permanent: true);
+    Get.put(ApiClient(Get.find()), permanent: true);
+    Get.put(PushSdkService(), permanent: true);         <span class="c">// onInit 里异步初始化，不阻塞首帧</span>
+  }
+}</code></pre>
+
+<h3>app 层职责</h3>
+<ul>
+<li><b>必须</b>：<code>MyApp.build</code> 里 <code>Get.find</code> 的 Service 都要在 bootstrap 注册；<code>initialBinding</code> 在 <code>GetMaterialApp</code> 初始化时才执行，比 <code>MyApp.build</code> 晚。</li>
+<li>在 <code>builder</code> 里挂全局宿主组件，例如 <code>FlutterSmartDialog.init()</code>、全局悬浮层（通话小窗、消息横幅）。多个 builder 时按顺序嵌套。</li>
+<li>启动时不需要等待的 SDK 初始化，写成 <code>XxxSdkService extends GetxService</code>，在 <code>onInit</code> 中发起异步初始化，由 InitialBinding <code>Get.put</code>（不是 <code>lazyPut</code>，否则不会触发）。不要在 <code>main</code> 里串行 await，否则拖慢首帧。</li>
+<li>切换语言用 <code>Get.updateLocale(locale)</code>，会触发整个 App 重建，不需要额外的重启 Key。切换主题用 <code>Get.changeThemeMode</code>。两者都由 <code>SettingsService</code> 统一调用并持久化。</li>
+</ul>
+</section>
+
+<section id="s6">
+<h2><span class="no">06</span>core 层子目录职责</h2>
+<div class="tbl"><table>
+<tr><th>目录</th><th>放什么</th><th>典型文件</th></tr>
+<tr><td><code>core/api/</code></td><td>按后端服务 / 端划分的接口路径常量类，私有构造，<code>static const</code></td><td><code>auth_api.dart</code>、<code>user_api.dart</code>、<code>index.dart</code></td></tr>
+<tr><td><code>core/config/</code></td><td>环境配置对象，字段由 <code>String/bool/int.fromEnvironment</code> 读取；<code>isConfigured</code> 校验；bootstrap 中 <code>Get.put</code></td><td><code>app_config.dart</code>（<code>AppEnvironment</code>）</td></tr>
+<tr><td><code>core/constants/</code></td><td>与环境无关的全局常量</td><td><code>app_constants.dart</code>、<code>app_assets.dart</code></td></tr>
+<tr><td><code>core/database/</code></td><td><code>DatabaseService extends GetxService</code>：<code>open(schemas, name:)</code> 用 <code>Isar.open</code> 打开，<code>onClose</code> 关闭；schema 列表由 bootstrap 从 <code>app/data/database_schemas.dart</code> 传入，core 不引用业务 collection</td><td><code>database_service.dart</code></td></tr>
+<tr><td><code>core/dialogs/</code></td><td>全局弹窗 / Loading / Toast 封装，业务不直接调用 <code>SmartDialog</code>、<code>Get.dialog</code>、<code>Get.snackbar</code></td><td><code>app_dialogs.dart</code></td></tr>
+<tr><td><code>core/error/</code></td><td>统一错误类型，UI 根据 <code>kind</code> 映射成文案</td><td><code>app_error.dart</code></td></tr>
+<tr><td><code>core/logging/</code></td><td>日志初始化、logger 实例、日志落盘与上传</td><td><code>app_logger.dart</code></td></tr>
+<tr><td><code>core/models/</code></td><td>接口实体、入参模型、跨模块共用的业务模型、响应信封与零散字段解析</td><td><code>api_xxx_entity.dart</code>、<code>xxx_models.dart</code>、<code>api_envelope.dart</code></td></tr>
+<tr><td><code>core/network/</code></td><td><code>createDio()</code> 与拦截器（公共头、签名、加解密、日志）、<code>ApiClient</code>、<code>ApiException</code>（DioException → AppError）、<code>RequestContext</code> 抽象</td><td><code>dio_factory.dart</code>、<code>api_client.dart</code>、<code>api_exception.dart</code>、<code>request_context.dart</code></td></tr>
+<tr><td><code>core/storage/</code></td><td>KV 存储抽象 <code>SettingsStore</code> + GetStorage 实现 <code>GetStorageStore</code> + key 常量 <code>StorageKeys</code>；会话凭证封装 <code>SecureStore</code>（flutter_secure_storage）；测试时注册内存实现</td><td><code>settings_store.dart</code>、<code>get_storage_store.dart</code>、<code>storage_keys.dart</code>、<code>secure_store.dart</code></td></tr>
+<tr><td><code>core/widgets/</code></td><td>不含业务语义的基础组件</td><td><code>app_loading_view.dart</code>、<code>app_empty_view.dart</code>、<code>app_error_view.dart</code></td></tr>
+</table></div>
+<div class="note">core 里的类<b>不在类内部 <code>Get.find</code></b>，依赖一律走构造参数，由 Binding 组装。这样 core 可以脱离 GetX 单测，也不会悄悄依赖到上层。</div>
+<h3>本地存储（GetStorage）</h3>
+<pre><code><span class="c">// core/storage/settings_store.dart：业务只依赖这个接口</span>
+abstract interface class SettingsStore {
+  T? read&lt;T&gt;(String key);
+  Future&lt;void&gt; write(String key, Object value);
+  Future&lt;void&gt; remove(String key);
+}
+
+<span class="c">// core/storage/get_storage_store.dart</span>
+class GetStorageStore implements SettingsStore {
+  GetStorageStore(this._box);
+  final GetStorage _box;
+
+  static const container = 'app';                      <span class="c">// 发布后不能改名</span>
+
+  static Future&lt;GetStorageStore&gt; create() async {
+    await GetStorage.init(container);
+    return GetStorageStore(GetStorage(container));
+  }
+
+  @override
+  T? read&lt;T&gt;(String key) =&gt; _box.read&lt;T&gt;(key);
+  @override
+  Future&lt;void&gt; write(String key, Object value) =&gt; _box.write(key, value);
+  @override
+  Future&lt;void&gt; remove(String key) =&gt; _box.remove(key);
+}
+
+<span class="c">// core/storage/storage_keys.dart</span>
+abstract final class StorageKeys {
+  static const locale = 'settings_locale';
+  static const themeMode = 'settings_theme_mode';
+  static const lastLoginAccount = 'auth_last_login_account';
+}</code></pre>
+<ul>
+<li><b>必须</b>：业务代码不直接 <code>GetStorage()</code> / <code>GetStorage().read</code>；只通过 <code>SettingsStore</code>（<code>SettingsService</code>、<code>app/data/&lt;domain&gt;/xxx_local_data_source.dart</code>）读写，key 只从 <code>StorageKeys</code> 取。</li>
+<li><b>必须</b>：token、密码、密钥等敏感数据不放 GetStorage（它是应用目录下的明文 JSON 文件），用 <code>SecureStore</code>（flutter_secure_storage）。</li>
+<li><b>必须</b>：只存 JSON 可序列化的值（<code>String</code> / <code>num</code> / <code>bool</code> / <code>List</code> / <code>Map</code>）；对象先 <code>toJson()</code> 存 <code>Map</code>，读出后 <code>fromJson</code>，并处理读到 <code>null</code> 或旧结构的情况。</li>
+<li><b>必须</b>：<code>GetStorage.init</code> 在 bootstrap 中完成后才能读；<code>read</code> 是同步读内存，<code>write</code> 是异步落盘，关键数据（登录态标记、首次启动标记）要 <code>await write</code>。</li>
+<li>不存大列表、聊天记录、长期缓存：GetStorage 每个 container 是一个整体文件，会全部加载到内存并整体写回；这类数据放数据库。</li>
+<li><b>建议</b>：与账号相关的缓存单独用一个 container（如 <code>user_&lt;userId&gt;</code>），退出登录时 <code>erase()</code>，避免串号；全局设置留在 <code>app</code> container。</li>
+<li><b>建议</b>：需要响应存储变化时，由 <code>SettingsService</code> 持有 <code>Rx</code> 并在写入时同步更新，不在页面里用 <code>listenKey</code>；确需 <code>listenKey</code> 时保存返回的取消函数，在 <code>onClose</code> 中调用。</li>
+</ul>
+
+<h3>本地数据库（isar_community）</h3>
+<pre><code><span class="c">// core/database/database_service.dart</span>
+import 'package:isar_community/isar.dart';
+import 'package:path_provider/path_provider.dart';
+
+class DatabaseService extends GetxService {
+  DatabaseService._(this.isar);
+  final Isar isar;
+
+  static Future&lt;DatabaseService&gt; open(
+    List&lt;CollectionSchema&lt;dynamic&gt;&gt; schemas, {
+    required String name,                              <span class="c">// 发布后不能改名</span>
+  }) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final isar = await Isar.open(schemas, directory: dir.path, name: name);
+    return DatabaseService._(isar);
+  }
+
+  @override
+  void onClose() {
+    isar.close();
+    super.onClose();
+  }
+}
+
+<span class="c">// app/data/conversation/records/chat_message_record.dart</span>
+import 'package:isar_community/isar.dart';
+
+part 'chat_message_record.g.dart';
+
+@collection
+class ChatMessageRecord {
+  Id id = Isar.autoIncrement;
+
+  @Index(unique: true, replace: true)
+  late String messageId;
+
+  @Index()
+  late String ownerId;                                 <span class="c">// 当前账号，切换账号不串数据</span>
+
+  @Index()
+  late String conversationId;
+
+  late String content;
+  late DateTime sentAt;
+
+  ChatMessage toModel() =&gt; ChatMessage(id: messageId, content: content, sentAt: sentAt);
+}
+
+<span class="c">// app/data/database_schemas.dart</span>
+const appSchemas = [ChatMessageRecordSchema];
+
+<span class="c">// app/data/conversation/conversation_local_data_source.dart</span>
+class ConversationLocalDataSource {
+  ConversationLocalDataSource(this._isar);
+  final Isar _isar;
+
+  Future&lt;List&lt;ChatMessage&gt;&gt; recent(String ownerId, String conversationId, {int limit = 50}) async {
+    final records = await _isar.chatMessageRecords
+        .filter()
+        .ownerIdEqualTo(ownerId)
+        .conversationIdEqualTo(conversationId)
+        .sortBySentAtDesc()
+        .limit(limit)
+        .findAll();
+    return records.map((r) =&gt; r.toModel()).toList();
+  }
+
+  Future&lt;void&gt; saveAll(List&lt;ChatMessageRecord&gt; records) =&gt;
+      _isar.writeTxn(() =&gt; _isar.chatMessageRecords.putAll(records));
+}
+
+<span class="c">// Binding 中注册</span>
+Get.lazyPut(() =&gt; ConversationLocalDataSource(Get.find&lt;DatabaseService&gt;().isar));</code></pre>
+<ul>
+<li><b>必须</b>：import 统一用 <code>package:isar_community/isar.dart</code>；<code>isar_community</code>、<code>isar_community_flutter_libs</code>、<code>isar_community_generator</code> 三个包锁同一版本。</li>
+<li><b>必须</b>：Isar collection 只放在 <code>app/data/&lt;domain&gt;/records/</code>，类名 <code>XxxRecord</code>；不把 <code>@collection</code> 加在 <code>core/models</code> 的接口实体 / 业务模型上，也不放在页面模块里。Record ↔ 业务模型的转换写在 Record 或 LocalDataSource 中。</li>
+<li><b>必须</b>：只有 LocalDataSource 访问 <code>Isar</code>；Controller、View、Service 不 import <code>isar_community</code>。</li>
+<li><b>必须</b>：新增 collection 后加到 <code>appSchemas</code>，并执行 <code>build_runner</code> 生成 <code>*.g.dart</code>；所有写操作放在 <code>writeTxn</code> 中，批量写用 <code>putAll</code>。</li>
+<li><b>必须</b>：<code>query.watch()</code> / <code>watchLazy()</code> 返回的 <code>StreamSubscription</code> 在 Controller / Service 的 <code>onClose</code> 中取消。</li>
+<li><b>必须</b>：数据库名（<code>AppConstants.databaseName</code>）、collection 类名、字段类型发布后不随意修改；新增字段可以直接加，改类型 / 改名 / 删 collection 前要评估老数据并写迁移。</li>
+<li><b>建议</b>：与账号相关的数据带 <code>ownerId</code> 并建索引，查询时始终带上；退出登录时按 <code>ownerId</code> 清理或保留，规则在 <code>AuthService.signOut</code> 中统一处理。</li>
+<li>单测不打开真实 Isar：Controller 测试给 LocalDataSource 传 Fake；确需测试查询时，在纯 Dart 测试里调用 <code>Isar.initializeIsarCore(download: true)</code>（需要联网下载原生库，并用 <code>flutter test -j 1</code> 串行执行）。</li>
+</ul>
+
+<h3>网络层调用链</h3>
+<div class="flow">
+<span class="n">XxxRemoteDataSource</span><span class="a">→</span>
+<span class="n">ApiClient.request&lt;T&gt;(path, data, parser)</span><span class="a">→</span>
+<span class="n">Dio（拦截器 + RequestContext）</span><span class="a">→</span>
+<span class="n">ApiResponse&lt;T&gt; / throw ApiException</span>
+</div>
+<pre><code><span class="c">// app/data/post/post_remote_data_source.dart 中的标准写法</span>
+class PostRemoteDataSource {
+  PostRemoteDataSource(this.client);
+  final ApiClient client;
+
+  Future&lt;List&lt;Post&gt;&gt; fetchList({required int page}) async {
+    final response = await client.request&lt;List&lt;Post&gt;&gt;(
+      PostApi.list,                                   <span class="c">// 路径来自 core/api</span>
+      data: ApiRequestPagePageSizeModel(page: page, pageSize: 20).toJson(),
+      parser: (raw) =&gt; parseList(raw, Post.fromJson),
+    );
+    return response.data ?? const [];
+  }
+}</code></pre>
+</section>
+
+<section id="s7">
+<h2><span class="no">07</span>页面模块：一个页面一个目录</h2>
+<p>与 getx_demo 相同：每个路由级页面在 <code>lib/app/modules/</code> 下有自己的目录，固定三个子目录，每个子目录一个文件，文件名都以页面名开头。</p>
+<pre><code>lib/app/modules/&lt;page&gt;/
+├── bindings/
+│   └── &lt;page&gt;_binding.dart         <span class="c"># &lt;Page&gt;Binding extends Bindings：注册本页 Controller 及其依赖</span>
+├── controllers/
+│   └── &lt;page&gt;_controller.dart      <span class="c"># &lt;Page&gt;Controller extends GetxController：页面状态、业务动作</span>
+├── views/
+│   └── &lt;page&gt;_view.dart            <span class="c"># &lt;Page&gt;View extends GetView&lt;&lt;Page&gt;Controller&gt;：路由级页面</span>
+├── widgets/                        <span class="c">#（可选）只在本页面使用的组件、弹窗、底部面板</span>
+│   └── &lt;page&gt;_xxx_card.dart
+└── models/                         <span class="c">#（可选）本页面状态 &lt;Page&gt;State、表单值对象</span>
+    └── &lt;page&gt;_state.dart</code></pre>
+<div class="tbl"><table>
+<tr><th>规则</th><th>级别</th><th>说明</th></tr>
+<tr><td>一个路由对应一个 <code>modules/&lt;page&gt;/</code> 目录</td><td>必须</td><td>不在一个 <code>views/</code> 下放多个路由级页面；同一业务的列表页、详情页拆成两个模块，例如 <code>order_list/</code>、<code>order_detail/</code></td></tr>
+<tr><td><code>bindings/</code>、<code>controllers/</code>、<code>views/</code> 三个目录都要有</td><td>必须</td><td>即使是纯展示页也保留 Controller 和 Binding，结构统一，便于 get_cli 生成和检索</td></tr>
+<tr><td>页面私有的弹窗 / 组件放 <code>widgets/</code>，不放 <code>views/</code></td><td>必须</td><td><code>views/</code> 只放路由级 View；弹窗、Sheet、卡片放 <code>widgets/</code>。跨页面复用的提到 <code>lib/shared/widgets</code></td></tr>
+<tr><td>请求与存储不写在模块内</td><td>必须</td><td>DataSource / Repository 放 <code>app/data/&lt;domain&gt;/</code>，由 Binding 注册；模块的 <code>models/</code> 只放页面状态，不放协议模型</td></tr>
+<tr><td>Controller 依赖走构造参数</td><td>必须</td><td>Binding 中 <code>Get.find()</code> 后传入；Controller 字段初始化里不写 <code>Get.find</code>，方便单测直接 new</td></tr>
+</table></div>
+
+<h3>新增一个页面的步骤（以 conversation 为例）</h3>
+<ol>
+<li>建目录 <code>lib/app/modules/conversation/{bindings,controllers,views}</code>（或 <code>get create page:conversation</code> 生成）。</li>
+<li>写 <code>ConversationController</code>、<code>ConversationBinding</code>、<code>ConversationView</code>（模板见下）。</li>
+<li>在 <code>app_routes.dart</code> 的 <code>_Paths</code> 和 <code>Routes</code> 各加一个 <code>CONVERSATION</code>（见第 10 节）。</li>
+<li>在 <code>app_pages.dart</code> 的 <code>routes</code> 中加一个 <code>GetPage</code>，带上 <code>binding</code> 和需要的 <code>middlewares</code>。</li>
+<li>跳转处调用 <code>Get.toNamed(Routes.CONVERSATION, parameters: {'conversationId': id})</code>。</li>
+<li>页面用到的数据：在 <code>app/data/conversation/</code> 加 DataSource，在 <code>core/api</code>、<code>core/models</code> 加接口路径和模型。</li>
+</ol>
+
+<h3>bindings/conversation_binding.dart</h3>
+<pre><code>import 'package:get/get.dart';
+
+import 'package:my_app/app/data/conversation/conversation_remote_data_source.dart'; <span class="c">// 跨层用 package:</span>
+import '../controllers/conversation_controller.dart';                              <span class="c">// 模块内用相对路径</span>
+
+class ConversationBinding extends Bindings {
+  @override
+  void dependencies() {
+    <span class="c">// 路由参数在 Binding 中读取，传给 Controller 构造函数；Controller 里不读 Get.parameters</span>
+    final conversationId = Get.parameters['conversationId'] ?? '';
+    Get.lazyPut(() =&gt; ConversationRemoteDataSource(Get.find()));
+    Get.lazyPut&lt;ConversationController&gt;(
+      () =&gt; ConversationController(
+        conversationId: conversationId,
+        dataSource: Get.find(),
+        auth: Get.find(),
+      ),
+    );
+  }
+}</code></pre>
+
+<h3>controllers/conversation_controller.dart</h3>
+<pre><code>class ConversationController extends GetxController
+    with StateMixin&lt;ConversationState&gt; {
+  ConversationController({
+    required this.conversationId,
+    required ConversationRemoteDataSource dataSource,
+    required AuthService auth,
+  })  : _dataSource = dataSource,
+        _auth = auth;
+
+  final String conversationId;
+  final ConversationRemoteDataSource _dataSource;
+  final AuthService _auth;
+  int _generation = 0;
+  Worker? _sessionWorker;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _sessionWorker = ever(_auth.session, (_) =&gt; refreshMessages()); <span class="c">// 切换账号自动重新加载</span>
+    refreshMessages();
+  }
+
+  Future&lt;void&gt; refreshMessages() async {
+    final generation = ++_generation;
+    change(state, status: RxStatus.loading());
+    try {
+      if (conversationId.isEmpty) throw const AppError(AppErrorKind.badRequest);
+      final items = await _dataSource.fetchMessages(conversationId, page: 1);
+      if (generation != _generation) return;                         <span class="c">// 过期结果直接丢弃</span>
+      change(ConversationState(items: items),
+          status: items.isEmpty ? RxStatus.empty() : RxStatus.success());
+    } on AppError catch (error) {
+      if (generation != _generation) return;
+      change(state, status: RxStatus.error(error.kind.name));
+    }
+  }
+
+  Future&lt;void&gt; loadMore() async {
+    final current = state;
+    if (current == null || current.loadingMore || !current.hasMore) return;
+    final generation = _generation;
+    change(current.copyWith(loadingMore: true), status: RxStatus.success());
+    try {
+      final next = await _dataSource.fetchMessages(conversationId, page: current.page + 1);
+      if (generation != _generation) return;
+      change(current.appended(next), status: RxStatus.success());
+    } on AppError {
+      if (generation != _generation) return;
+      change(current.copyWith(loadingMore: false), status: RxStatus.success());
+      AppDialogs.toastError();
+    }
+  }
+
+  @override
+  void onClose() {
+    ++_generation;                                                   <span class="c">// 销毁后作废进行中的请求</span>
+    _sessionWorker?.dispose();
+    super.onClose();
+  }
+}</code></pre>
+
+<h3>views/conversation_view.dart</h3>
+<pre><code>class ConversationView extends GetView&lt;ConversationController&gt; {
+  const ConversationView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(LocaleKeys.conversationTitle.tr), centerTitle: true),
+      body: controller.obx(
+        (state) =&gt; ConversationMessageList(state: state!, onLoadMore: controller.loadMore),
+        onLoading: const AppLoadingView(),
+        onEmpty: const AppEmptyView(),
+        onError: (kind) =&gt; AppErrorView(kind: kind, onRetry: controller.refreshMessages),
+      ),
+    );
+  }
+}</code></pre>
+<div class="note warn">get_cli 生成的 Controller 带有 <code>count</code>、<code>increment()</code> 和空的 <code>onInit / onReady / onClose</code>（getx_demo 里就是这样）。提交前删掉示例代码和空的生命周期方法，<code>//TODO</code> 不要留在提交里。</div>
+
+<h3>建议预置的页面与服务</h3>
+<div class="tbl"><table>
+<tr><th>位置</th><th>职责</th></tr>
+<tr><td><code>modules/splash</code></td><td>配置校验（<code>AppEnvironment.isConfigured</code>）、<code>AuthService.restore()</code>，完成后 <code>Get.offAllNamed</code></td></tr>
+<tr><td><code>modules/login</code></td><td>登录；成功后 <code>Get.offAllNamed(from ?? Routes.HOME)</code></td></tr>
+<tr><td><code>modules/home</code></td><td>主框架、底部 Tab 容器（见第 10 节）</td></tr>
+<tr><td><code>modules/settings</code></td><td>语言、主题、关于、日志上传</td></tr>
+<tr><td><code>modules/web</code></td><td>通用 WebView 页（协议、H5 活动），参数 <code>url</code>、<code>title</code></td></tr>
+<tr><td><code>services/auth_service.dart</code></td><td><code>AuthService</code>：<code>final session = Rxn&lt;Session&gt;()</code>、<code>restore()</code>、<code>signOut()</code>；会话失效时跳登录页</td></tr>
+<tr><td><code>services/settings_service.dart</code></td><td><code>SettingsService</code>：<code>locale</code>、<code>themeMode</code>，调用 <code>Get.updateLocale</code> / <code>Get.changeThemeMode</code> 并持久化</td></tr>
+<tr><td><code>BootstrapFailureApp</code></td><td>启动失败兜底页，放 <code>lib/app/bootstrap_failure_app.dart</code>（不走路由，不建模块）</td></tr>
+</table></div>
+</section>
+
+<section id="s8">
+<h2><span class="no">08</span>接口与模型归位</h2>
+<p>与状态管理无关。后端字段命名特殊（例如做了混淆、字段带前后缀）时，把所有协议相关代码集中在 <code>core/api</code> 和 <code>core/models</code>，以后改协议只需要动这两个目录。</p>
+<div class="tbl"><table>
+<tr><th>类别</th><th>位置</th><th>命名 / 形态</th></tr>
+<tr><td>接口路径</td><td><code>core/api/&lt;domain&gt;_api.dart</code></td><td><code>class UserApi { UserApi._(); static const String myInfo = '/user/my/info'; }</code>，每个常量写上 <code>///</code> 注释说明用途和请求方法</td></tr>
+<tr><td>入参模型</td><td><code>core/models/api_request_models.dart</code></td><td><code>ApiRequest</code> + 字段名按字母排序拼接 + <code>Model</code>；调用处传 <code>.toJson()</code>，同样字段组合的接口共用一个模型</td></tr>
+<tr><td>接口实体</td><td><code>core/models/api_&lt;domain&gt;_entity.dart</code></td><td>结构与协议一一对应，字段全部可空，<code>@JsonSerializable</code> 生成 <code>.g.dart</code></td></tr>
+<tr><td>业务模型</td><td><code>core/models/&lt;domain&gt;_models.dart</code></td><td>非空字段、有默认值；<code>fromJson</code> 只从实体取值，自己不写字段 key</td></tr>
+<tr><td>响应信封 / 零散字段</td><td><code>core/models/api_envelope.dart</code>、<code>api_response_parsers.dart</code></td><td>code / msg / data 的解析；不值得建实体的个别字段在这里统一解析</td></tr>
+<tr><td>非 HTTP 协议模型</td><td><code>core/models/protocol/</code>（建议）</td><td>IM 自定义消息、RTC 信令、推送指令等</td></tr>
+<tr><td>统一导出</td><td><code>core/api/index.dart</code>、<code>core/models/index.dart</code></td><td>用 <code>library;</code> + <code>export</code>，业务侧一行 import</td></tr>
+</table></div>
+<div class="note warn">如果后端字段是普通的 camelCase，可以把“实体 + 业务模型”两层合成一层：业务模型直接加 <code>@JsonSerializable</code>，保留 <code>core/models</code> 集中存放这一条即可。</div>
+<div class="note bad"><b>必须</b>：模型类里不出现 <code>.obs</code> / <code>Rx</code> 字段。可观察性只放在 Controller / Service 上，模型保持纯 Dart、不可变。</div>
+</section>
+
+<section id="s9">
+<h2><span class="no">09</span>GetX 使用约定</h2>
+<h3>依赖注册方式</h3>
+<div class="tbl"><table>
+<tr><th>场景</th><th>注册方式</th><th>示例</th></tr>
+<tr><td>首帧前必须异步就绪的依赖</td><td>bootstrap 中 <code>await Get.putAsync(..., permanent: true)</code></td><td><code>SettingsStore</code>、<code>DatabaseService</code></td></tr>
+<tr><td>全局无状态依赖（Dio、ApiClient）</td><td>InitialBinding 中 <code>Get.put(..., permanent: true)</code></td><td><code>Get.put(ApiClient(Get.find()), permanent: true)</code></td></tr>
+<tr><td>全局状态（会话、设置）</td><td><code>app/services/</code> 下的 <code>GetxService</code> + <code>permanent: true</code></td><td><code>AuthService</code>、<code>SettingsService</code></td></tr>
+<tr><td>页面级依赖（DataSource、Repository、Controller）</td><td>页面自己的 Binding 中 <code>Get.lazyPut</code>，随路由自动销毁</td><td><code>ConversationBinding</code>（第 7 节）</td></tr>
+<tr><td>多个页面共用、但不需要常驻的依赖</td><td><code>Get.lazyPut(..., fenix: true)</code></td><td>多个页面用到的 <code>UserRemoteDataSource</code></td></tr>
+<tr><td>带参数的页面 / 同一页面可能多实例</td><td>构造参数 + <code>tag</code></td><td><code>Get.put(UserDetailController(id, ...), tag: id)</code>，View 重写 <code>String? get tag</code></td></tr>
+<tr><td>Tab 页 Controller</td><td>在 Tab 容器的 Binding 中调用各 Tab 页 Binding</td><td><code>HomeBinding</code> 中 <code>MessageBinding().dependencies()</code>（第 10 节）</td></tr>
+<tr><td>启动时触发、不需要等待的初始化</td><td><code>GetxService.onInit</code> 中发起，不 await；InitialBinding <code>Get.put</code></td><td><code>PushSdkService</code></td></tr>
+<tr><td>只属于一个组件的临时状态（展开 / 输入框焦点）</td><td><code>StatefulWidget</code> / <code>ValueNotifier</code>，不建 Controller</td><td>—</td></tr>
+</table></div>
+
+<h3>状态写法选择</h3>
+<div class="tbl"><table>
+<tr><th>场景</th><th>写法</th><th>View 消费</th></tr>
+<tr><td>页面异步状态（列表、详情）</td><td><code>GetxController with StateMixin&lt;XxxState&gt;</code>，<code>change(state, status: RxStatus.xxx())</code></td><td><code>controller.obx(onLoading:, onEmpty:, onError:)</code></td></tr>
+<tr><td>表单 / 本地同步状态</td><td>少量 <code>.obs</code> 字段，或一个 <code>Rx&lt;XxxFormState&gt;</code> + <code>copyWith</code></td><td>小范围 <code>Obx</code></td></tr>
+<tr><td>大列表中单项刷新、对重建次数敏感</td><td>普通字段 + <code>update(['item-$id'])</code></td><td><code>GetBuilder&lt;XxxController&gt;(id: 'item-$id', ...)</code></td></tr>
+</table></div>
+
+<h3>编码规则</h3>
+<ul>
+<li><b>必须</b>：View 继承 <code>GetView&lt;XxxController&gt;</code>，通过 <code>controller</code> 访问；不在 <code>build</code> 里 <code>Get.put</code> / <code>Get.find</code> 新实例。</li>
+<li><b>必须</b>：<code>Obx</code> 只包住真正读 <code>.value</code> 的最小子树；<code>Obx</code> 内必须读到至少一个 Rx，否则运行时报错。</li>
+<li><b>必须</b>：Controller 里创建的 <code>Worker</code>（<code>ever</code> / <code>debounce</code> / <code>interval</code>）、<code>StreamSubscription</code>、<code>Timer</code>、<code>TextEditingController</code>、<code>ScrollController</code>，在 <code>onClose</code> 里释放；Widget 里新增的监听在 <code>dispose</code> 里取消。</li>
+<li><b>必须</b>：页面状态用不可变类，配 <code>copyWith</code>；不要直接改 <code>state</code> 里的集合再 <code>refresh()</code>。<code>RxList</code> 只用于简单场景。</li>
+<li><b>必须</b>：只有 <code>GetxService</code> 可以 <code>permanent: true</code>；页面 Controller 不能常驻，否则切换账号后会残留旧数据。</li>
+<li><b>必须</b>：没有实际逻辑的生命周期方法（只调用 <code>super</code> 的 <code>onInit</code> / <code>onReady</code> / <code>onClose</code>）删除，不保留 get_cli 生成的空壳。</li>
+<li><b>建议</b>：首次加载放在 <code>onInit</code>；需要在首帧之后执行的（弹窗、埋点、滚动定位）放 <code>onReady</code>。</li>
+<li><b>建议</b>：异步回写前检查当前请求是否还有效（generation / 请求序号），丢弃过期请求的结果；<code>onClose</code> 中作废进行中的请求。</li>
+<li><b>建议</b>：Controller 用 <code>ever(authService.session, ...)</code> 监听会话 / 语言，切换账号或语言时重新加载。</li>
+<li><b>建议</b>：对外只暴露只读视图：私有 <code>final _count = 0.obs;</code>，公开 <code>int get count =&gt; _count.value;</code>（在 <code>Obx</code> 内读取 getter 同样会订阅）。</li>
+</ul>
+<p>完整的 Binding / Controller / View 模板见第 7 节。</p>
+</section>
+
+<section id="s10">
+<h2><span class="no">10</span>路由约定：一个页面一条路由</h2>
+<p>与 getx_demo 相同：路由只在 <code>lib/app/routes/</code> 下的两个文件里声明，<code>app_routes.dart</code> 是 <code>app_pages.dart</code> 的 <code>part</code>。</p>
+
+<h3>app_routes.dart</h3>
+<pre><code>// ignore_for_file: constant_identifier_names
+part of 'app_pages.dart';
+
+<span class="c">/// 对外使用的完整路径：跳转只用 Routes.XXX</span>
+abstract class Routes {
+  Routes._();
+  static const SPLASH = _Paths.SPLASH;
+  static const LOGIN = _Paths.LOGIN;
+  static const HOME = _Paths.HOME;
+  static const CONVERSATION = _Paths.CONVERSATION;
+  static const SETTINGS = _Paths.SETTINGS;
+  static const SETTINGS_ABOUT = _Paths.SETTINGS + _Paths.ABOUT;   <span class="c">// 子路由 = 父路径 + 子路径</span>
+}
+
+<span class="c">/// 路径片段，只在 routes 目录内使用</span>
+abstract class _Paths {
+  _Paths._();
+  static const SPLASH = '/splash';
+  static const LOGIN = '/login';
+  static const HOME = '/home';
+  static const CONVERSATION = '/conversation';
+  static const SETTINGS = '/settings';
+  static const ABOUT = '/about';
+}</code></pre>
+
+<h3>app_pages.dart</h3>
+<pre><code>// ignore_for_file: constant_identifier_names
+import 'package:get/get.dart';
+
+import '../middlewares/auth_middleware.dart';
+import '../middlewares/guest_middleware.dart';
+import '../modules/conversation/bindings/conversation_binding.dart';
+import '../modules/conversation/views/conversation_view.dart';
+import '../modules/home/bindings/home_binding.dart';
+import '../modules/home/views/home_view.dart';
+<span class="c">// ... 每个页面两行 import：binding + view，按模块名字母排序</span>
+
+part 'app_routes.dart';
+
+class AppPages {
+  AppPages._();
+
+  static const INITIAL = Routes.SPLASH;
+
+  static final routes = [
+    GetPage(
+      name: _Paths.SPLASH,
+      page: () =&gt; const SplashView(),
+      binding: SplashBinding(),
+    ),
+    GetPage(
+      name: _Paths.LOGIN,
+      page: () =&gt; const LoginView(),
+      binding: LoginBinding(),
+      middlewares: [GuestMiddleware()],
+    ),
+    GetPage(
+      name: _Paths.HOME,
+      page: () =&gt; const HomeView(),
+      binding: HomeBinding(),                    <span class="c">// 同时注册各 Tab 页 Controller</span>
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: _Paths.CONVERSATION,
+      page: () =&gt; const ConversationView(),
+      binding: ConversationBinding(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: _Paths.SETTINGS,
+      page: () =&gt; const SettingsView(),
+      binding: SettingsBinding(),
+      middlewares: [AuthMiddleware()],
+      children: [
+        GetPage(
+          name: _Paths.ABOUT,                    <span class="c">// 子路由 name 写相对片段，完整路径 /settings/about</span>
+          page: () =&gt; const AboutView(),
+          binding: AboutBinding(),
+        ),
+      ],
+    ),
+  ];
+
+  static final unknown = GetPage(name: '/not-found', page: () =&gt; const NotFoundView());
+}</code></pre>
+
+<h3>路由规则</h3>
+<div class="tbl"><table>
+<tr><th>规则</th><th>级别</th><th>说明</th></tr>
+<tr><td>一个页面一个 <code>_Paths</code> 常量、一个 <code>Routes</code> 常量、一个 <code>GetPage</code></td><td>必须</td><td>三者同名（<code>CONVERSATION</code>），按页面目录名的大写下划线形式命名；path 用 kebab-case：<code>order_detail</code> → <code>ORDER_DETAIL = '/order-detail'</code></td></tr>
+<tr><td>每个 <code>GetPage</code> 必须带 <code>binding</code></td><td>必须</td><td>不用 <code>Get.put</code> 在 View 里补注册</td></tr>
+<tr><td>跳转只用 <code>Routes.XXX</code></td><td>必须</td><td><code>Get.toNamed</code> / <code>Get.offNamed</code> / <code>Get.offAllNamed</code>；不用 <code>Get.to(XxxView())</code>，否则没有 Binding、绕过守卫、无法深链。<code>_Paths</code> 只在 routes 目录内使用</td></tr>
+<tr><td>导航只用 GetX API</td><td>必须</td><td>前进 <code>Get.toNamed</code> / <code>Get.offNamed</code> / <code>Get.offAllNamed</code> / <code>Get.offNamedUntil</code>，返回 <code>Get.back(result: ...)</code> / <code>Get.until</code>；不用 <code>Navigator.of(context).push/pop</code>，不引入 go_router / auto_route</td></tr>
+<tr><td>子路由用 <code>children</code></td><td>建议</td><td><code>GetPage.name</code> 写相对片段（<code>_Paths.ABOUT</code>），<code>Routes</code> 中写拼接后的完整路径（<code>_Paths.SETTINGS + _Paths.ABOUT</code>）；层级不超过两层</td></tr>
+<tr><td>同一个 path 只声明一次</td><td>必须</td><td>getx_demo 的 <code>HOME</code> 在 <code>Routes</code>、<code>_Paths</code>、import 和 <code>children</code> 里都重复出现，<code>Routes</code> / <code>_Paths</code> 的重复常量无法编译。重复执行 get_cli 生成命令可能产生这种结果，生成后要检查两个路由文件</td></tr>
+<tr><td>大写常量与 lint</td><td>必须</td><td><code>flutter_lints</code> 的 <code>constant_identifier_names</code> 会对 <code>HOME</code>、<code>INITIAL</code> 报 info；两个路由文件顶部加 <code>// ignore_for_file: constant_identifier_names</code>，不在全局关闭该规则</td></tr>
+</table></div>
+
+<h3>路由参数</h3>
+<ul>
+<li>ID 等简单值用 <code>parameters</code>：<code>Get.toNamed(Routes.CONVERSATION, parameters: {'conversationId': id})</code>，生成 <code>/conversation?conversationId=xx</code>，可深链；读取用 <code>Get.parameters['conversationId']</code>。</li>
+<li>需要固定在 path 中时写成 <code>_Paths.USER_DETAIL = '/user-detail/:userId'</code>，跳转时拼接完整路径。</li>
+<li>复杂对象用 <code>arguments</code>，页面要能处理 <code>Get.arguments</code> 为空的情况（冷启动 / 深链）。</li>
+<li>参数在 Binding 中读取后传给 Controller 构造函数，Controller 和 View 里不读 <code>Get.parameters</code> / <code>Get.arguments</code>。</li>
+<li>同一路由重复入栈（详情页跳详情页）时默认共用一个 Controller，需用 <code>tag</code> 区分；<code>Get.toNamed</code> 默认 <code>preventDuplicates: true</code>，确需重复入栈时显式传 <code>false</code>。</li>
+</ul>
+
+<h3>守卫（GetMiddleware）</h3>
+<pre><code>class AuthMiddleware extends GetMiddleware {
+  @override
+  RouteSettings? redirect(String? route) {
+    if (!Get.find&lt;AppEnvironment&gt;().isConfigured) {
+      return const RouteSettings(name: Routes.SPLASH);
+    }
+    if (Get.find&lt;AuthService&gt;().session.value == null) {
+      return RouteSettings(name: Routes.LOGIN, arguments: {'from': route});
+    }
+    return null;
+  }
+}</code></pre>
+<ul>
+<li>需要登录的页面在 <code>GetPage.middlewares</code> 中加 <code>AuthMiddleware()</code>；登录页加 <code>GuestMiddleware()</code>（已登录 → <code>Routes.HOME</code>）。</li>
+<li>GetX 没有类似 <code>refreshListenable</code> 的全局重定向：会话失效（token 过期、被踢下线）统一由 <code>AuthService</code> 里 <code>ever(session, ...)</code> 监听，<code>session == null</code> 时 <code>Get.offAllNamed(Routes.LOGIN)</code>，各页面不自行判断。</li>
+<li><code>GetMaterialApp.navigatorObservers</code> 里加 <code>FlutterSmartDialog.observer</code>，离开页面时清理弹窗。</li>
+</ul>
+
+<h3>底部 Tab（home + message / discover / me）</h3>
+<p>Tab 页和普通页面一样按“一个页面一个目录”建模块，但它们嵌在 <code>HomeView</code> 里显示，不通过路由打开。</p>
+<pre><code>class HomeBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut(() =&gt; HomeController());
+    MessageBinding().dependencies();             <span class="c">// Tab 页 Controller 跟随 HOME 路由的生命周期</span>
+    DiscoverBinding().dependencies();
+    MeBinding().dependencies();
+  }
+}
+
+class HomeView extends GetView&lt;HomeController&gt; {
+  const HomeView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Obx(() =&gt; IndexedStack(
+            index: controller.currentIndex.value,
+            children: const [MessageView(), DiscoverView(), MeView()],
+          )),
+      bottomNavigationBar: Obx(() =&gt; NavigationBar(
+            selectedIndex: controller.currentIndex.value,
+            onDestinationSelected: controller.changeTab,
+            destinations: const [...],
+          )),
+    );
+  }
+}</code></pre>
+<ul>
+<li>只作为 Tab 显示的页面<b>不需要</b>独立的 <code>GetPage</code>（getx_demo 里 <code>ME</code>、<code>MESSAGE</code>、<code>DISCOVER</code> 是 get_cli 生成时自动注册的，可删）；需要单独打开或深链时再注册。</li>
+<li>二级页面（如 <code>conversation</code>）默认 push 到根导航栈，盖住底部 Tab。确实需要每个 Tab 独立导航栈时，用 <code>Navigator(key: Get.nestedKey(tabId))</code> + <code>Get.toNamed(..., id: tabId)</code>。</li>
+</ul>
+</section>
+
+<section id="s11">
+<h2><span class="no">11</span>多环境配置（flavor + dart-define）</h2>
+<div class="tbl"><table>
+<tr><th>层面</th><th>做法</th></tr>
+<tr><td>原生</td><td>Android <code>productFlavors</code>（applicationId、app_name、签名），iOS 用 scheme + xcconfig；<code>pubspec.yaml</code> 里设置 <code>flutter: default-flavor: dev</code></td></tr>
+<tr><td>Dart</td><td>运行参数放在 <code>.env.&lt;flavor&gt;.json</code>，通过 <code>--dart-define-from-file</code> 注入；<code>AppEnvironment</code> 用 <code>const String.fromEnvironment</code> 读取，并提供 <code>isConfigured</code> 校验</td></tr>
+<tr><td>注入</td><td>bootstrap 中 <code>Get.put&lt;AppEnvironment&gt;(..., permanent: true)</code>；测试时注册测试配置</td></tr>
+<tr><td>文档</td><td><code>docs/dart-defines.example.json</code> 列出全部字段，真实值不提交</td></tr>
+<tr><td>IDE</td><td>需要共享运行配置时提交 <code>.vscode/launch.json</code> 或项目根目录 <code>.run/*.run.xml</code>（不放在 .idea 下）</td></tr>
+</table></div>
+<pre><code>fvm flutter run --flavor dev  --dart-define-from-file=.env.dev.json
+fvm flutter build apk --flavor prod --dart-define-from-file=.env.prod.json</code></pre>
+<div class="note warn">本地数据库名、GetStorage 的 container 名和 <code>StorageKeys</code> 的值发布后不能再改（例如 <code>AppConstants.databaseName</code>、<code>'app'</code>），改了会导致老用户数据读不到；确需调整时写迁移逻辑。</div>
+</section>
+
+<section id="s12">
+<h2><span class="no">12</span>国际化与静态资源</h2>
+<p>国际化统一使用 GetX 的 <code>Translations</code> + <code>.tr</code>，不使用 gen-l10n / ARB / <code>AppLocalizations</code>。<code>flutter_localizations</code> 只用来提供 Material / Cupertino 组件自带的文案（日期选择器、文本选择菜单等）。</p>
+<h3>目录</h3>
+<pre><code>lib/l10n/
+├── app_translations.dart       <span class="c"># AppTranslations extends Translations：locale key → 文案 Map</span>
+├── app_locales.dart            <span class="c"># AppLocales：supported、fallback、resolve(系统 Locale)</span>
+├── locale_keys.dart            <span class="c"># LocaleKeys：所有文案 key 的常量，业务只通过它取 key</span>
+└── langs/
+    ├── en_us.dart              <span class="c"># const Map&lt;String, String&gt; enUS（基准语言，key 最全）</span>
+    ├── zh_cn.dart
+    └── zh_tw.dart</code></pre>
+
+<h3>模板</h3>
+<pre><code><span class="c">// locale_keys.dart：常量名 lowerCamelCase，值 snake_case，按页面 / 模块加前缀</span>
+abstract final class LocaleKeys {
+  static const commonConfirm = 'common_confirm';
+  static const commonCancel = 'common_cancel';
+  static const errorNetwork = 'error_network';
+  static const errorUnauthorized = 'error_unauthorized';
+  static const conversationTitle = 'conversation_title';
+  static const conversationUnread = 'conversation_unread';         <span class="c">// 带参数：'@count 条未读'</span>
+}
+
+<span class="c">// langs/zh_cn.dart</span>
+const Map&lt;String, String&gt; zhCN = {
+  LocaleKeys.commonConfirm: '确定',
+  LocaleKeys.commonCancel: '取消',
+  LocaleKeys.errorNetwork: '网络异常，请稍后重试',
+  LocaleKeys.errorUnauthorized: '登录已失效，请重新登录',
+  LocaleKeys.conversationTitle: '会话',
+  LocaleKeys.conversationUnread: '@count 条未读',
+};
+
+<span class="c">// app_translations.dart</span>
+class AppTranslations extends Translations {
+  @override
+  Map&lt;String, Map&lt;String, String&gt;&gt; get keys =&gt; {
+        'en_US': enUS,
+        'zh_CN': zhCN,
+        'zh_TW': zhTW,
+        'zh_HK': zhTW,                       <span class="c">// 繁体地区显式指向同一份，避免落到 zh_CN</span>
+      };
+}
+
+<span class="c">// app_locales.dart</span>
+abstract final class AppLocales {
+  static const fallback = Locale('en', 'US');
+  static const supported = [Locale('en', 'US'), Locale('zh', 'CN'), Locale('zh', 'TW'), Locale('zh', 'HK')];
+  static Locale resolve(Locale system) { <span class="c">/* zh_Hant / zh_TW / zh_HK → zh_TW；其他 zh → zh_CN；不支持 → fallback */</span> }
+}
+
+<span class="c">// 使用</span>
+Text(LocaleKeys.conversationTitle.tr)
+Text(LocaleKeys.conversationUnread.trParams({'count': '$unread'}))</code></pre>
+
+<h3>规则</h3>
+<ul>
+<li><b>必须</b>：界面文案只写在 <code>langs/*.dart</code>；业务代码只写 <code>LocaleKeys.xxx.tr</code>，不写字符串字面量 key（<code>'conversation_title'.tr</code>），也不在页面里写中文 / 英文硬编码。</li>
+<li><b>必须</b>：<code>en_us.dart</code> 是基准语言，新增 key 先加到 <code>LocaleKeys</code> 和 <code>en_us.dart</code>，再补其他语言；由 <code>test/l10n/translations_test.dart</code> 校验所有语言的 key 集合一致，且每个 <code>LocaleKeys</code> 值都有翻译（GetX 找不到 key 时会原样显示 key，不会报错）。</li>
+<li><b>必须</b>：<code>.tr</code> 在 <code>build</code> 或调用时求值；不要把 <code>.tr</code> 的结果存到 <code>static final</code>、Controller 字段或页面状态里，否则切换语言后不更新。状态里存 key 或 <code>AppErrorKind</code>。</li>
+<li>参数用 <code>@name</code> 占位 + <code>trParams</code>；单复数用 <code>trPluralParams(pluralKey, count, params)</code>（GetX 只区分 1 和其他）。</li>
+<li>错误文案：<code>AppErrorKind</code> 在 <code>core/error</code> 中映射到 <code>LocaleKeys.errorXxx</code>，<code>AppErrorView</code> 直接 <code>.tr</code> 显示。<code>l10n/</code> 只有常量和 Map，不依赖任何层，core / shared / app 都可以 import。</li>
+<li>Controller 可以在弹 Toast / 确认框时使用 <code>LocaleKeys.xxx.tr</code>（GetX 不需要 context），但不把翻译结果写进状态。</li>
+<li>语言切换：<code>SettingsService.changeLocale(locale)</code> 调用 <code>Get.updateLocale(locale)</code> 并持久化；首次启动用 <code>AppLocales.resolve(Get.deviceLocale ?? AppLocales.fallback)</code> 决定默认语言。</li>
+<li>请求头里的语言由 <code>RequestContext.languageTag</code> 提供，读的是 <code>SettingsService</code> 当前值。</li>
+<li><code>pubspec.yaml</code> 不需要 <code>generate: true</code>、不需要 <code>l10n.yaml</code>；<code>intl</code> 只在需要日期 / 数字格式化时引入。</li>
+</ul>
+<h3>assets/</h3>
+<pre><code>assets/
+├── images/        <span class="c"># 通用图片</span>
+├── icons/         <span class="c"># 通用图标（svg / png）</span>
+├── animation/     <span class="c"># lottie json</span>
+├── audio/
+├── &lt;module&gt;/      <span class="c"># 按页面 / 业务分目录：login/ home/ message/ recharge/ ...</span>
+└── tab/           <span class="c"># 底部 Tab 图标</span></code></pre>
+<p>每个目录都要在 <code>pubspec.yaml</code> 的 <code>assets</code> 中声明。<b>建议</b>：资源路径集中在 <code>core/constants/app_assets.dart</code>（或用 flutter_gen 生成），不在页面里写资源路径字符串。</p>
+</section>
+
+<section id="s13">
+<h2><span class="no">13</span>测试目录</h2>
+<pre><code>test/
+├── app/
+│   ├── middlewares/            <span class="c"># AuthMiddleware / GuestMiddleware 重定向</span>
+│   ├── routes/                 <span class="c"># 路由表冒烟：每个 GetPage 都有 binding、无重复 name</span>
+│   ├── data/
+│   │   └── &lt;domain&gt;/           <span class="c"># DataSource：协议解析、请求参数；LocalDataSource 查询（需要 Isar 原生库）</span>
+│   ├── services/               <span class="c"># AuthService、SettingsService</span>
+│   └── modules/
+│       └── &lt;page&gt;/
+│           ├── &lt;page&gt;_controller_test.dart  <span class="c"># Controller 单元测试</span>
+│           └── &lt;page&gt;_view_test.dart        <span class="c"># Widget 测试</span>
+├── core/
+│   ├── network/                <span class="c"># 协议、请求头、HTTP 错误映射</span>
+│   └── logging/
+├── l10n/
+│   └── translations_test.dart  <span class="c"># 各语言 key 集合一致、LocaleKeys 全部有翻译</span>
+├── support/                    <span class="c"># 测试辅助：Fake 与工具</span>
+│   ├── api_adapter.dart        <span class="c"># FixtureAdapter implements HttpClientAdapter：按路径返回固定 JSON，记录请求</span>
+│   ├── memory_settings_store.dart <span class="c"># 内存版 SettingsStore（单测不初始化 GetStorage）</span>
+│   ├── get_test_setup.dart     <span class="c"># 统一注册测试依赖 + Get.reset()</span>
+│   └── fake_xxx.dart           <span class="c"># 三方 SDK 的 Fake（内购、语音识别等）</span>
+└── widget_test.dart</code></pre>
+<pre><code>setUp(() {
+  Get.testMode = true;
+  Get.put&lt;AppEnvironment&gt;(testEnvironment);
+  Get.put&lt;SettingsStore&gt;(MemorySettingsStore());
+  Get.put(ApiClient(createTestDio(FixtureAdapter({...}))));
+});
+tearDown(Get.reset);                     <span class="c">// 必须：每个用例清空容器，防止互相污染</span>
+
+test('refreshMessages 空数据进入 empty 状态', () async {
+  final controller = Get.put(ConversationController(
+    conversationId: 'c1',
+    dataSource: FakeConversationDataSource(const []),
+    auth: fakeAuth,
+  ));
+  await controller.refreshMessages();
+  expect(controller.status.isEmpty, isTrue);
+});</code></pre>
+<ul>
+<li>目录结构对应 <code>lib/</code>，文件名以 <code>_test.dart</code> 结尾；页面测试放 <code>test/app/modules/&lt;page&gt;/</code>。</li>
+<li>Controller 依赖走构造参数，所以可以直接 new 一个 Fake 传进去；用 <code>Get.put</code> 注册能触发 <code>onInit</code>，测完 <code>Get.reset()</code> 触发 <code>onClose</code>。</li>
+<li>Widget 测试用 <code>GetMaterialApp(getPages: AppPages.routes, initialRoute: ...)</code> 走真实 Binding，带上 <code>translations: AppTranslations()</code> 和固定的 <code>locale</code>；Dio 的 <code>httpClientAdapter</code> 换成 <code>FixtureAdapter</code>，存储换成内存实现，<code>AppEnvironment</code> 换成测试配置。</li>
+<li>测试数据直接用协议 JSON（<code>Map&lt;String, Object?&gt;</code>），连同解析一起测到。</li>
+<li>Widget / 单元测试代替不了真机验收；登录、支付、IM、音视频等三方 SDK 需要单独列真机验收清单。</li>
+</ul>
+</section>
+
+<section id="s14">
+<h2><span class="no">14</span>命名规范速查</h2>
+<div class="tbl"><table>
+<tr><th>对象</th><th>文件名</th><th>类 / 变量名</th></tr>
+<tr><td>页面目录</td><td><code>app/modules/&lt;page&gt;/</code></td><td>snake_case 名词：<code>home</code>、<code>conversation</code>、<code>order_detail</code></td></tr>
+<tr><td>页面（View）</td><td><code>views/&lt;page&gt;_view.dart</code></td><td><code>&lt;Page&gt;View extends GetView&lt;&lt;Page&gt;Controller&gt;</code>，如 <code>ConversationView</code></td></tr>
+<tr><td>Controller</td><td><code>controllers/&lt;page&gt;_controller.dart</code></td><td><code>&lt;Page&gt;Controller extends GetxController</code></td></tr>
+<tr><td>Binding</td><td><code>bindings/&lt;page&gt;_binding.dart</code></td><td><code>&lt;Page&gt;Binding extends Bindings</code></td></tr>
+<tr><td>页面私有组件 / 弹窗 / 面板</td><td><code>widgets/&lt;page&gt;_xxx_card.dart</code> / <code>_dialog.dart</code> / <code>_sheet.dart</code></td><td><code>ConversationMessageList</code>；文件内私有子组件以 <code>_</code> 开头</td></tr>
+<tr><td>页面状态</td><td><code>models/&lt;page&gt;_state.dart</code></td><td><code>&lt;Page&gt;State</code>（不可变，带 <code>copyWith</code>）</td></tr>
+<tr><td>路由常量</td><td><code>app/routes/app_routes.dart</code></td><td><code>Routes.ORDER_DETAIL</code> / <code>_Paths.ORDER_DETAIL = '/order-detail'</code>（大写下划线，与 get_cli 一致）</td></tr>
+<tr><td>路由表</td><td><code>app/routes/app_pages.dart</code></td><td><code>AppPages.INITIAL</code>、<code>AppPages.routes</code></td></tr>
+<tr><td>中间件</td><td><code>app/middlewares/xxx_middleware.dart</code></td><td><code>XxxMiddleware extends GetMiddleware</code></td></tr>
+<tr><td>全局服务</td><td><code>app/services/xxx_service.dart</code></td><td><code>XxxService extends GetxService</code>；启动初始化类 <code>XxxSdkService</code></td></tr>
+<tr><td>远端数据源</td><td><code>app/data/&lt;domain&gt;/&lt;domain&gt;_remote_data_source.dart</code></td><td><code>XxxRemoteDataSource</code>（构造参数 <code>ApiClient</code>）</td></tr>
+<tr><td>本地数据源</td><td><code>app/data/&lt;domain&gt;/&lt;domain&gt;_local_data_source.dart</code></td><td><code>XxxLocalDataSource</code>（构造参数 <code>Isar</code> / <code>SettingsStore</code>）</td></tr>
+<tr><td>数据库表（Isar collection）</td><td><code>app/data/&lt;domain&gt;/records/xxx_record.dart</code> + <code>.g.dart</code></td><td><code>@collection class XxxRecord</code>，生成 <code>XxxRecordSchema</code>、<code>isar.xxxRecords</code></td></tr>
+<tr><td>Schema 汇总</td><td><code>app/data/database_schemas.dart</code></td><td><code>const appSchemas = [...]</code></td></tr>
+<tr><td>仓库</td><td><code>app/data/&lt;domain&gt;/&lt;domain&gt;_repository.dart</code></td><td><code>abstract interface class XxxRepository</code> + <code>ApiXxxRepository</code></td></tr>
+<tr><td>Rx 字段</td><td>—</td><td>私有 <code>_items</code> + 公开 getter；不加 <code>rx</code> / <code>obs</code> 前后缀</td></tr>
+<tr><td>GetBuilder id</td><td>—</td><td>kebab-case 字符串：<code>'item-$id'</code>、<code>'header'</code></td></tr>
+<tr><td>文案 key</td><td><code>l10n/locale_keys.dart</code></td><td><code>LocaleKeys.conversationTitle = 'conversation_title'</code>（常量 lowerCamelCase，值 snake_case，按页面 / 模块加前缀）</td></tr>
+<tr><td>语言文件</td><td><code>l10n/langs/&lt;lang&gt;_&lt;country&gt;.dart</code></td><td><code>const Map&lt;String, String&gt; zhCN</code></td></tr>
+<tr><td>接口路径</td><td><code>core/api/xxx_api.dart</code></td><td><code>XxxApi.someAction</code></td></tr>
+<tr><td>接口实体 / 入参</td><td><code>core/models/api_xxx_entity.dart</code></td><td><code>ApiXxxEntity</code> / <code>ApiRequestAbcModel</code></td></tr>
+<tr><td>业务模型</td><td><code>core/models/xxx_models.dart</code></td><td><code>Xxx</code>（不带 Api 前缀）</td></tr>
+</table></div>
+<p><b>import 约定</b>：页面模块内部（binding → controller、view → controller）和 <code>app/routes</code> 引用页面，沿用 get_cli 生成的相对路径；引用 <code>app/data</code>、<code>app/services</code>、<code>core</code>、<code>shared</code> 用 <code>package:&lt;app&gt;/...</code>。避免出现 <code>../../../../</code> 这种深层相对路径。</p>
+</section>
+
+<section id="s15">
+<h2><span class="no">15</span>工程与提交规范（AGENTS.md 模板）</h2>
+<pre><code># 仓库工作规则
+
+## 开发规则
+- 使用 `fvm` 执行 Flutter 和 Dart 命令。
+- 只格式化本次修改的文件，禁止对整个项目执行格式化。
+- 保留已有改动，不得用 `git reset`、`git checkout --` 覆盖或丢弃。
+- 未修改依赖时，不得更新 `pubspec.lock`、`Podfile.lock`；不得顺手升级 `get` 版本。
+- 只修改当前问题涉及的代码，不顺手重构无关代码。
+- 新增页面必须按 `lib/app/modules/&lt;page&gt;/{bindings,controllers,views}` 建目录，并在 `app_routes.dart`（`_Paths` + `Routes`）和 `app_pages.dart`（`GetPage` + binding）注册；跳转只用 `Routes.XXX`。
+- 用 get_cli 生成页面后，删除示例代码，检查路由文件没有重复常量和 import。
+- Controller 依赖通过构造参数注入；core 内不得 `Get.find` 上层类型。
+- 新增 Worker、Stream、Timer 或 Controller 监听时，必须在 `onClose` / `dispose` 中释放。
+- 回复、项目文档、代码注释优先使用中文。
+
+## 临时文件
+- 只为验证本次修改新增的测试文件，验证通过后删除（除非要求保留）。
+
+## 完成前验证
+- 运行相关测试与静态分析；运行 `git diff --check`。
+- 验证失败不得宣称已修复；未经要求不提交、不推送。</code></pre>
+<h3>常用命令</h3>
+<pre><code>fvm flutter pub get
+fvm dart run build_runner build --delete-conflicting-outputs   <span class="c"># json_serializable / Isar 生成</span>
+fvm dart format &lt;本次修改的文件&gt;
+fvm flutter analyze
+fvm flutter test
+git diff --check</code></pre>
+<div class="note">pub 用了镜像时（例如 <code>PUB_HOSTED_URL=https://pub.flutter-io.cn</code>），所有人都要用同一个镜像，在 README 里写明，否则 <code>pubspec.lock</code> 会被反复改写。</div>
+</section>
+
+<section id="s16">
+<h2><span class="no">16</span>新项目初始化清单</h2>
+<ul class="check">
+<li><code>fvm use &lt;version&gt;</code> 生成 <code>.fvmrc</code>；<code>flutter create --org &lt;org&gt; &lt;name&gt;</code></li>
+<li><code>pubspec.yaml</code> 加入 <code>get: ^4.7.3</code>、<code>get_storage</code>、<code>flutter_secure_storage</code>、<code>dio</code>、<code>json_annotation</code>、<code>flutter_smart_dialog</code> 等；用数据库时加 <code>isar_community</code>、<code>isar_community_flutter_libs</code>、<code>path_provider</code>，dev 加 <code>isar_community_generator</code>、<code>build_runner</code></li>
+<li>建好 <code>lib/app/{bindings,middlewares,routes,modules,data,services,theme}</code> 与 <code>lib/{core,shared,l10n}</code>，<code>main.dart</code> 只调用 <code>bootstrap()</code></li>
+<li>从模板复制 <code>core/</code>（config、network、error、logging、storage、dialogs、widgets），把项目名和协议相关部分改掉</li>
+<li><code>app/</code>：<code>app.dart</code>（GetMaterialApp）、<code>InitialBinding</code>、<code>AppRequestContext</code>、<code>AuthMiddleware</code> / <code>GuestMiddleware</code></li>
+<li><code>app/routes/app_pages.dart</code> + <code>app_routes.dart</code>，顶部加 <code>// ignore_for_file: constant_identifier_names</code></li>
+<li>预置页面 <code>splash</code>、<code>login</code>、<code>home</code>（含 Tab 页）、<code>settings</code>，以及 <code>AuthService</code>、<code>SettingsService</code></li>
+<li>使用 get_cli 生成页面后：删除示例代码和空生命周期方法，检查路由文件无重复常量 / import</li>
+<li>Android <code>productFlavors</code> / iOS scheme；<code>.env.&lt;flavor&gt;.json</code> + <code>docs/dart-defines.example.json</code>；更新 .gitignore</li>
+<li><code>lib/l10n/</code>：<code>AppTranslations</code>、<code>AppLocales</code>、<code>LocaleKeys</code>、<code>langs/en_us.dart</code> 等；<code>GetMaterialApp</code> 配 <code>translations</code> / <code>fallbackLocale</code>；加 <code>translations_test.dart</code></li>
+<li><code>analysis_options.yaml</code>：<code>flutter_lints</code>，exclude <code>plugins/**</code>、<code>**/*.g.dart</code></li>
+<li><code>test/support/</code>：<code>FixtureAdapter</code>、内存存储、<code>get_test_setup.dart</code>；写一个冒烟测试 <code>widget_test.dart</code></li>
+<li><code>README.md</code>（环境 / 运行 / 生成 / 目录）与 <code>AGENTS.md</code>（第 15 节）</li>
+<li>CI：analyze + test + <code>git diff --check</code></li>
+</ul>
+</section>
+
+<section id="s17">
+<h2><span class="no">17</span>GetX 常见误用（新项目不要这样写）</h2>
+<p>下面这些写法在 GetX 项目里很常见，能跑，但会破坏分层、造成内存或状态问题，本规范不允许。</p>
+<div class="tbl"><table>
+<tr><th>写法</th><th>问题</th><th>本规范做法</th></tr>
+<tr><td>一个模块的 <code>views/</code> 里放多个路由级页面</td><td>Binding 与页面对不上，Controller 生命周期混乱</td><td>一个路由一个 <code>modules/&lt;page&gt;/</code> 目录</td></tr>
+<tr><td>重复执行 get_cli 生成同名页面，不检查结果</td><td>路由文件出现重复常量 / import / 子路由（如 getx_demo 的 <code>HOME</code>），编译失败或出现奇怪的嵌套路径</td><td>生成后检查 <code>app_routes.dart</code>、<code>app_pages.dart</code>，同一个 path 只声明一次</td></tr>
+<tr><td>在 <code>build</code> 里 <code>final c = Get.put(XxxController());</code></td><td>重建时可能重复注册；生命周期跟着 Widget 走而不是路由，出栈后可能不销毁</td><td>在页面 Binding 中 <code>Get.lazyPut</code>，View 继承 <code>GetView</code></td></tr>
+<tr><td><code>Get.to(XxxView())</code> 或在业务里写 <code>'/conversation'</code> 字符串</td><td>绕过中间件守卫；无法深链；改路径要全局搜索</td><td>只用 <code>Get.toNamed(Routes.XXX)</code></td></tr>
+<tr><td>Controller / Service 里用 <code>Get.context</code>、<code>Get.overlayContext</code> 弹窗、取文案、取主题</td><td>隐式依赖当前路由上下文，时序不对会为空；难以单测</td><td>弹窗走 <code>AppDialogs</code>；文案和主题在 View 中取；Controller 只产出状态和错误类型</td></tr>
+<tr><td>页面 Controller 加 <code>permanent: true</code> 或放进 InitialBinding</td><td>常驻内存；换账号后旧数据残留；<code>onClose</code> 永不执行</td><td>只有 <code>GetxService</code> 常驻；页面 Controller 随路由销毁</td></tr>
+<tr><td>一个 <code>Obx</code> 包住整个 <code>Scaffold</code></td><td>任一字段变化都整页重建</td><td>拆成多个小 <code>Obx</code>，或用 <code>GetBuilder</code> + <code>id</code> 局部刷新</td></tr>
+<tr><td>同一路由重复入栈共用一个 Controller（详情页跳详情页）</td><td>返回上一页时数据被后一页覆盖</td><td>用 <code>tag</code> 区分实例，View 重写 <code>tag</code> getter</td></tr>
+<tr><td>Controller 字段里 <code>final api = Get.find&lt;ApiClient&gt;();</code>，或 Controller 里读 <code>Get.parameters</code></td><td>依赖不可见；单测必须先搭好全局容器和路由</td><td>Binding 读取参数和依赖，通过构造参数传入</td></tr>
+<tr><td>core 里 <code>Get.find&lt;AuthService&gt;()</code> 取 token</td><td>core 反向依赖 app 层，GetX 不会报错，问题被掩盖</td><td>core 定义 <code>RequestContext</code> 抽象，app 层实现并注册</td></tr>
+<tr><td>同时使用 <code>GetConnect</code> + dio、<code>shared_preferences</code> + <code>GetStorage</code>、gen-l10n + <code>.tr</code>、go_router / <code>Navigator.push</code> + GetX 路由、<code>Get.snackbar</code> + SmartDialog</td><td>同一能力两套实现，行为和配置不一致</td><td>只用第 1 节选定的一套</td></tr>
+<tr><td><code>'login_title'.tr</code> 写字面量 key，或页面里直接写中文</td><td>key 拼错不会报错，只会把 key 原样显示出来；无法统计缺失翻译</td><td>只用 <code>LocaleKeys.xxx.tr</code>，由 <code>translations_test.dart</code> 校验</td></tr>
+<tr><td>把 <code>.tr</code> 结果存进 <code>static final</code>、Controller 字段或页面状态</td><td>切换语言后这些文案仍是旧语言</td><td>状态存 key / <code>AppErrorKind</code>，在 <code>build</code> 里 <code>.tr</code></td></tr>
+<tr><td>在接口实体 / 业务模型上直接加 <code>@collection</code>，或 Controller 里直接查 <code>Isar</code></td><td>协议、存储、页面三者耦合，改接口字段会影响本地库；查询散落各处无法复用</td><td>单独的 <code>XxxRecord</code> + LocalDataSource，页面只拿业务模型</td></tr>
+<tr><td>模型类里放 <code>.obs</code> 字段（<code>RxBool isLiked</code>）</td><td>模型无法 <code>const</code> / 比较 / 序列化；Rx 泄漏到数据层</td><td>模型保持纯 Dart；可观察状态放在 Controller / Service</td></tr>
+<tr><td><code>ever</code> / <code>debounce</code> 的返回值不保存</td><td>Worker 无法释放，Controller 销毁后回调仍可能触发</td><td>保存为字段，<code>onClose</code> 中 <code>dispose()</code></td></tr>
+<tr><td>A 页面 <code>Get.find</code> B 页面的 Controller 改它的状态</td><td>依赖 B 页面是否在栈中，时有时无</td><td>共享状态放 <code>app/services</code>，或通过 <code>Get.back(result: ...)</code> 返回值传递</td></tr>
+</table></div>
+</section>
+
+<footer>
+页面与路由的目录和写法参照 <code>getx_demo</code> 的 <code>lib/app/modules</code>、<code>lib/app/routes</code>（get_cli 生成结构）。文中代码是模板写法，没有在新项目中实际编译运行过；路由与国际化统一使用 GetX（<code>GetPage</code> / <code>Translations</code>）。GetX API 已对照本机 pub 缓存中的 <code>get 4.7.3</code> 源码核对。
+</footer>
+</main>
+</div>
+</body>
+</html>

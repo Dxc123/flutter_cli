@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flutter项目(Bloc)通用目录结构模版规范 2026-11-17</title>
+<style>
+:root{
+  --bg:#f7f8fa;--panel:#ffffff;--text:#1f2329;--muted:#646a73;--border:#e4e6eb;
+  --accent:#1664ff;--accent-soft:#e8f0ff;--code-bg:#f4f5f7;--inline-bg:#eef0f3;
+  --kw:#a626a4;--ty:#0b7f8f;--str:#3f8a2f;--com:#8a919b;--ann:#c0640c;--num:#b0420f;--key:#1664ff;
+  --note-bg:#fff8e6;--note-border:#f5c04a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111318;--panel:#1a1d23;--text:#e3e5e8;--muted:#9aa0a8;--border:#2c3038;
+    --accent:#6b9dff;--accent-soft:#1e2a44;--code-bg:#15171c;--inline-bg:#262a31;
+    --kw:#d38cf0;--ty:#5cc8d6;--str:#9bd17a;--com:#7c838d;--ann:#f2a65a;--num:#f08a5d;--key:#7fa9ff;
+    --note-bg:#2a2414;--note-border:#8a6d1f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111318;--panel:#1a1d23;--text:#e3e5e8;--muted:#9aa0a8;--border:#2c3038;
+  --accent:#6b9dff;--accent-soft:#1e2a44;--code-bg:#15171c;--inline-bg:#262a31;
+  --kw:#d38cf0;--ty:#5cc8d6;--str:#9bd17a;--com:#7c838d;--ann:#f2a65a;--num:#f08a5d;--key:#7fa9ff;
+  --note-bg:#2a2414;--note-border:#8a6d1f;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1240px;margin:0 auto;gap:32px;padding:32px 24px}
+nav{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto}
+nav .nav-title{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 8px 12px}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:6px 12px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:14px;line-height:1.5}
+nav a:hover{color:var(--text);background:var(--panel)}
+nav a.active{color:var(--accent);background:var(--accent-soft);font-weight:600}
+main{overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:40px 48px;min-width:0}
+h1{font-size:30px;line-height:1.3;margin:0 0 16px}
+h2{font-size:22px;margin:48px 0 16px;padding-top:8px;border-top:1px solid var(--border)}
+h2:first-of-type{border-top:0;margin-top:32px}
+h3{font-size:17px;margin:28px 0 10px}
+p{margin:10px 0}
+code{font:13px/1.6 "SF Mono",Menlo,Consolas,monospace}
+p code,li code,td code,.note code,.lead code{background:var(--inline-bg);padding:1px 6px;border-radius:4px;word-break:break-word}
+.lead{background:var(--accent-soft);border-radius:8px;padding:14px 18px;color:var(--text);font-size:14px}
+.note{background:var(--note-bg);border-left:3px solid var(--note-border);border-radius:4px;padding:10px 14px;margin:12px 0;font-size:14px}
+.table{overflow-x:auto;margin:14px 0;border:1px solid var(--border);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 14px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap}
+.code{margin:14px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--code-bg)}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 4px 14px;
+  border-bottom:1px solid var(--border);font:12px "SF Mono",Menlo,monospace;color:var(--muted)}
+.copy{font-size:12px;font-family:inherit;color:var(--muted);background:transparent;border:1px solid var(--border);
+  border-radius:5px;padding:2px 10px;cursor:pointer}
+.copy:hover{color:var(--text);border-color:var(--muted)}
+pre{margin:0;padding:14px 16px;overflow-x:auto}
+pre code{white-space:pre}
+.kw{color:var(--kw)}.ty{color:var(--ty)}.str{color:var(--str)}.com{color:var(--com);font-style:italic}
+.ann{color:var(--ann)}.num{color:var(--num)}.key{color:var(--key)}
+ul{padding-left:22px}
+.checklist{list-style:none;padding:0}
+.checklist li{padding:4px 0}
+.checklist label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.checklist input{margin-top:6px;accent-color:var(--accent)}
+.checklist input:checked+span{color:var(--muted);text-decoration:line-through}
+.toolbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.theme-btn{font-size:13px;font-family:inherit;color:var(--muted);background:var(--panel);border:1px solid var(--border);
+  border-radius:6px;padding:4px 12px;cursor:pointer}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px}
+  nav{position:static;max-height:none;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 4px}
+  nav ol{columns:1}
+  main{padding:24px 16px;border-radius:10px}
+  h1{font-size:24px}
+}
+td:first-child{white-space:normal}
+@media (min-width:600px) and (max-width:900px){nav ol{columns:2;column-gap:4px}}
+@media print{nav,.toolbar,.copy{display:none}.layout{display:block;padding:0}main{border:0;padding:0}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><p class="nav-title">目录</p><ol><li><a href="#s1">1. 适用范围与技术栈基线</a></li><li><a href="#s2">2. 核心规则（必读）</a></li><li><a href="#s3">3. 依赖安装</a></li><li><a href="#s4">4. 目录结构</a></li><li><a href="#s5">5. 命名约定</a></li><li><a href="#s6">6. 全局配置</a></li><li><a href="#s7">7. 模型模板</a></li><li><a href="#s8">8. 通用结构</a></li><li><a href="#s9">9. 通用转换器</a></li><li><a href="#s10">10. 在 api 层使用</a></li><li><a href="#s11">11. barrel 文件</a></li><li><a href="#s12">12. @JsonKey 常用参数速查</a></li><li><a href="#s13">13. 新增模型检查清单</a></li><li><a href="#s14">14. 常见问题</a></li></ol></nav>
+<main>
+<div class="toolbar"><button type="button" class="theme-btn">深色模式</button></div>
+<h1>Flutter项目(Bloc)通用目录结构模版规范</h1>
+<div class="lead">适用范围：项目中所有<strong>接口请求 / 响应模型</strong><br>技术方案：<code>json_annotation</code> + <code>json_serializable</code> + <code>build_runner</code> 代码生成<br>配套架构：Bloc 状态管理 + go_router 路由 + dio 网络请求</div>
+<h2 id="s1">1. 适用范围与技术栈基线</h2>
+<p>适用于中大型移动端 App（Android / iOS），需要多语言、接口统一封装、按业务模块分工协作，并采用 Bloc 管理状态的项目。小型项目可按需裁剪目录，但分层与依赖方向保持一致。</p>
+<div class="table"><table><thead><tr><th>关注点</th><th>选型</th><th>说明</th></tr></thead><tbody>
+<tr><td>状态管理</td><td><code>flutter_bloc</code></td><td>简单页面用 <code>Cubit</code>，事件多、逻辑复杂的用 <code>Bloc</code>；全局 Bloc 在 <code>app/app.dart</code> 提供，页面级 Bloc 在 <code>GoRoute</code> 的 builder 中提供；不混用 Provider / Riverpod / GetX</td></tr>
+<tr><td>依赖注入</td><td><code>get_it</code></td><td>在 <code>app/di.dart</code> 统一注册，<code>main.dart</code> 中 <code>runApp</code> 前完成初始化</td></tr>
+<tr><td>路由</td><td><code>go_router</code></td><td>路由表与登录拦截在 <code>app/router/app_router.dart</code>，用 <code>redirect</code> + <code>GoRouterRefreshStream</code>（Bloc stream → Listenable）；底部 Tab 用 <code>StatefulShellRoute</code></td></tr>
+<tr><td>网络</td><td><code>dio</code></td><td>外面统一包一层 <code>api/api_client.dart</code>，拦截器放 <code>api/interceptors/</code>；Bloc 不直接调用 api，统一经过 repository</td></tr>
+<tr><td>序列化</td><td><code>json_annotation</code> + <code>json_serializable</code> + <code>build_runner</code></td><td>生成 <code>*.g.dart</code> 并提交到 git，全局配置写在 <code>build.yaml</code></td></tr>
+<tr><td>轻量存储</td><td><code>hive_ce</code>（+ <code>hive_ce_flutter</code>）/ <code>flutter_secure_storage</code></td><td>普通设置 / 会话凭证，统一封装在 <code>core/storage/local_storage.dart</code>；需在 <code>main.dart</code> 中 <code>runApp</code> 前调用 <code>await Hive.initFlutter()</code> 并打开所需的 Box</td></tr>
+<tr><td>国际化</td><td><code>flutter_localizations</code> + <code>intl</code> + gen-l10n</td><td>ARB 文件放在 <code>lib/l10n</code>，生成配置写在 <code>l10n.yaml</code></td></tr>
+<tr><td>测试</td><td><code>flutter_test</code> + <code>bloc_test</code></td><td><code>test/</code> 目录与 <code>lib/</code> 一一对应，模型写解析测试，Bloc / Cubit 用 <code>blocTest</code></td></tr>
+<tr><td>SDK 版本</td><td><code>fvm</code></td><td>Flutter / Dart 命令必须通过 <code>fvm</code> 执行，版本写在 <code>.fvmrc</code></td></tr>
+</tbody></table></div>
+<h2 id="s2">2. 核心规则（必读）</h2>
+<div class="table"><table><thead><tr><th>#</th><th>规则</th></tr></thead><tbody><tr><td>1</td><td>所有接口模型统一放在 <code>lib/models/</code> 下，按业务模块分子目录</td></tr><tr><td>2</td><td>模型类必须标注 <code>@JsonSerializable()</code>，并声明 <code>part &#x27;xxx.g.dart&#x27;;</code></td></tr><tr><td>3</td><td>字段名与后端不一致时，<strong>必须</strong>使用 <code>@JsonKey(name: &#x27;...&#x27;)</code> 显式映射，不使用全局 <code>field_rename</code></td></tr><tr><td>4</td><td>类型转换统一使用 <code>@JsonKey(fromJson:/toJson:)</code> 或 <code>models/converters/</code> 下的 <code>JsonConverter</code></td></tr><tr><td>5</td><td>非空字段：后端能保证返回才可不处理，否则必须加 <code>@JsonKey(defaultValue: ...)</code></td></tr><tr><td>6</td><td>枚举使用 <code>@JsonValue</code> 标注取值，并用 <code>unknownEnumValue</code> 兜底</td></tr><tr><td>7</td><td>仅本地使用、不参与序列化的字段，标注 <code>@JsonKey(includeFromJson: false, includeToJson: false)</code></td></tr><tr><td>8</td><td>字段一律 <code>final</code>，模型保持不可变</td></tr><tr><td>9</td><td><code>*.g.dart</code> 为生成文件，<strong>禁止手动修改</strong>，统一提交到 git</td></tr><tr><td>10</td><td>通用响应统一使用 <code>BaseResponse&lt;T&gt;</code>，分页统一使用 <code>PageData&lt;T&gt;</code></td></tr></tbody></table></div>
+<h2 id="s3">3. 依赖安装</h2>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">flutter</span> pub add json_annotation
+<span class="kw">flutter</span> pub add <span class="ann">--dev</span> build_runner json_serializable</code></pre></div>
+<p><code>pubspec.yaml</code> 结果示例（版本以 pub.dev 最新稳定版为准）：</p>
+<div class="code"><div class="code-bar"><span>yaml</span><button type="button" class="copy">复制</button></div><pre><code><span class="key">dependencies</span>:
+<span class="key">  json_annotation</span>: <span class="num">^4.9.0</span>
+
+<span class="key">dev_dependencies</span>:
+<span class="key">  build_runner</span>: <span class="num">^2.4.0</span>
+<span class="key">  json_serializable</span>: <span class="num">^6.9.0</span></code></pre></div>
+<h2 id="s4">4. 目录结构</h2>
+<h3>4.1 完整项目结构</h3>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy">复制</button></div><pre><code>project_root/
+├── android/                              # Android 原生工程
+├── ios/                                  # iOS 原生工程
+├── assets/                               # 静态资源（需在 pubspec.yaml 中声明）
+│   ├── images/
+│   ├── icons/
+│   └── fonts/
+│
+├── lib/
+│   ├── main.dart                         # 入口：初始化依赖注入，runApp
+│   │
+│   ├── app/                              # 应用级配置
+│   │   ├── app.dart                      # MaterialApp.router + 全局 BlocProvider
+│   │   ├── di.dart                       # 依赖注入注册（get_it）
+│   │   └── router/
+│   │       ├── app_router.dart           # GoRouter 实例、路由表、redirect 登录拦截
+│   │       ├── routes.dart               # 路由路径常量
+│   │       └── go_router_refresh_stream.dart  # Bloc stream → Listenable，触发 redirect
+│   │
+│   ├── api/                              # 所有接口统一放这里
+│   │   ├── api_paths.dart                # 全部接口路径常量
+│   │   ├── api_client.dart               # dio 封装：baseUrl、超时、统一响应解析
+│   │   ├── api_exception.dart            # 接口异常定义（code、message）
+│   │   ├── interceptors/
+│   │   │   ├── auth_interceptor.dart     # 注入 token、401 处理
+│   │   │   └── log_interceptor.dart      # 请求日志
+│   │   ├── auth_api.dart                 # 登录模块接口
+│   │   └── user_api.dart                 # 用户模块接口
+│   │
+│   ├── models/                           # 所有模型统一放这里
+│   │   ├── models.dart                   # barrel 文件，统一 export
+│   │   ├── converters/                   # 通用 JsonConverter
+│   │   │   ├── int_bool_converter.dart
+│   │   │   ├── timestamp_converter.dart
+│   │   │   └── string_converter.dart
+│   │   ├── common/                       # 通用结构
+│   │   │   ├── base_response.dart
+│   │   │   ├── base_response.g.dart
+│   │   │   ├── page_data.dart
+│   │   │   └── page_data.g.dart
+│   │   ├── auth/
+│   │   │   ├── login_request.dart
+│   │   │   ├── login_request.g.dart
+│   │   │   ├── login_result.dart
+│   │   │   └── login_result.g.dart
+│   │   └── user/
+│   │       ├── user.dart
+│   │       ├── user.g.dart
+│   │       └── user_gender.dart
+│   │
+│   ├── core/                             # 与业务无关的通用能力
+│   │   ├── constants/
+│   │   │   └── app_constants.dart        # 全局常量（环境地址、超时时间等）
+│   │   ├── storage/
+│   │   │   └── local_storage.dart        # 本地存储封装（token、用户信息）
+│   │   ├── theme/
+│   │   │   ├── app_theme.dart
+│   │   │   ├── app_colors.dart
+│   │   │   └── app_text_styles.dart
+│   │   ├── utils/
+│   │   │   ├── extensions/               # String / DateTime / BuildContext 扩展
+│   │   │   └── toast_util.dart
+│   │   └── widgets/                      # 全局通用组件
+│   │       ├── app_button.dart
+│   │       ├── loading_view.dart
+│   │       ├── empty_view.dart
+│   │       └── error_view.dart
+│   │
+│   ├── features/                         # 业务模块：仓库 + 界面
+│   │   ├── auth/
+│   │   │   ├── repository/
+│   │   │   │   └── auth_repository.dart
+│   │   │   └── presentation/
+│   │   │       ├── bloc/
+│   │   │       │   ├── auth_bloc.dart
+│   │   │       │   ├── auth_event.dart
+│   │   │       │   └── auth_state.dart
+│   │   │       ├── pages/
+│   │   │       │   └── login_page.dart
+│   │   │       └── widgets/
+│   │   │           └── login_form.dart
+│   │   │
+│   │   ├── main/                         # 底部 Tab 容器
+│   │   │   └── presentation/
+│   │   │       └── pages/
+│   │   │           └── main_shell.dart   # 配合 StatefulShellRoute 使用
+│   │   │
+│   │   ├── home/
+│   │   │   ├── repository/
+│   │   │   │   └── home_repository.dart
+│   │   │   └── presentation/
+│   │   │       ├── cubit/
+│   │   │       │   ├── home_cubit.dart
+│   │   │       │   └── home_state.dart
+│   │   │       ├── pages/
+│   │   │       │   └── home_page.dart
+│   │   │       └── widgets/
+│   │   │
+│   │   ├── profile/
+│   │   │   └── presentation/
+│   │   │       └── pages/
+│   │   │           └── profile_page.dart
+│   │   │
+│   │   └── user/
+│   │       ├── repository/
+│   │       │   └── user_repository.dart
+│   │       └── presentation/
+│   │           ├── cubit/
+│   │           │   ├── user_detail_cubit.dart
+│   │           │   └── user_detail_state.dart
+│   │           ├── pages/
+│   │           │   └── user_detail_page.dart
+│   │           └── widgets/
+│   │
+│   └── l10n/                             # 国际化
+│       ├── app_zh.arb
+│       └── app_en.arb
+│
+├── test/                                 # 目录与 lib/ 一一对应
+│   ├── models/
+│   │   └── user/
+│   │       └── user_test.dart            # fromJson / toJson 解析测试
+│   ├── api/
+│   │   └── user_api_test.dart
+│   └── features/
+│       └── auth/
+│           ├── repository/
+│           │   └── auth_repository_test.dart
+│           └── presentation/
+│               └── bloc/
+│                   └── auth_bloc_test.dart
+│
+├── analysis_options.yaml                 # lint 配置（排除 *.g.dart）
+├── build.yaml                            # json_serializable 全局配置
+├── l10n.yaml                             # 国际化生成配置
+└── pubspec.yaml</code></pre></div>
+<h3>4.2 目录职责</h3>
+<div class="table"><table><thead><tr><th>目录</th><th>职责</th><th>可以依赖</th></tr></thead><tbody><tr><td><code>app/</code></td><td>应用入口配置、路由、依赖注入</td><td>所有目录</td></tr><tr><td><code>api/</code></td><td>接口路径、网络请求、响应解析</td><td><code>models/</code>、<code>core/</code></td></tr><tr><td><code>models/</code></td><td>接口请求 / 响应模型、JSON 转换器</td><td>仅 <code>json_annotation</code></td></tr><tr><td><code>core/</code></td><td>主题、存储、工具、通用组件</td><td>第三方库</td></tr><tr><td><code>features/*/repository/</code></td><td>调用 api，处理缓存与数据组合</td><td><code>api/</code>、<code>models/</code>、<code>core/</code></td></tr><tr><td><code>features/*/presentation/</code></td><td>Bloc / Cubit、页面、模块私有组件</td><td>本模块 <code>repository/</code>、<code>models/</code>、<code>core/</code></td></tr><tr><td><code>l10n/</code></td><td>多语言文案</td><td>—</td></tr><tr><td><code>test/</code></td><td>单元测试与 Bloc 测试，目录与 <code>lib/</code> 对应</td><td>被测目录</td></tr></tbody></table></div>
+<h3>4.3 约定</h3>
+<ul><li><strong>依赖方向</strong>：<code>presentation(bloc)</code> → <code>repository</code> → <code>api</code> → <code>models</code>（单向，models 不依赖任何上层）</li><li><code>features/</code> 下各模块之间<strong>禁止互相 import</strong>，共用内容提取到 <code>core/</code> 或 <code>models/</code></li><li>简单页面用 <code>cubit/</code>，事件多、逻辑复杂的用 <code>bloc/</code></li><li>Bloc 不直接调用 <code>api/</code>，统一经过 <code>repository</code></li><li>全局 Bloc（登录、主题、语言）在 <code>app/app.dart</code> 提供；页面级 Bloc 在对应 <code>GoRoute</code> 的 builder 中提供</li></ul>
+<h2 id="s5">5. 命名约定</h2>
+<div class="table"><table><thead><tr><th>类型</th><th>文件名</th><th>类名</th><th>示例</th></tr></thead><tbody><tr><td>响应实体</td><td><code>snake_case.dart</code></td><td>业务名词</td><td><code>user.dart</code> / <code>User</code></td></tr><tr><td>请求体</td><td><code>xxx_request.dart</code></td><td><code>XxxRequest</code></td><td><code>login_request.dart</code> / <code>LoginRequest</code></td></tr><tr><td>特定接口结果</td><td><code>xxx_result.dart</code></td><td><code>XxxResult</code></td><td><code>login_result.dart</code> / <code>LoginResult</code></td></tr><tr><td>枚举</td><td><code>xxx_type.dart</code> 等</td><td>业务名词</td><td><code>user_gender.dart</code> / <code>UserGender</code></td></tr><tr><td>转换器</td><td><code>xxx_converter.dart</code></td><td><code>XxxConverter</code></td><td><code>IntBoolConverter</code></td></tr></tbody></table></div>
+<h2 id="s6">6. 全局配置</h2>
+<h3>6.1 <code>build.yaml</code>（项目根目录）</h3>
+<div class="code"><div class="code-bar"><span>yaml</span><button type="button" class="copy">复制</button></div><pre><code><span class="key">targets</span>:
+<span class="key">  $default</span>:
+<span class="key">    builders</span>:
+<span class="key">      json_serializable</span>:
+<span class="key">        options</span>:
+<span class="key">          explicit_to_json</span>: true    <span class="com"># 嵌套对象 toJson 正确递归</span>
+<span class="key">          include_if_null</span>: false    <span class="com"># toJson 时不输出 null 字段</span>
+<span class="key">          checked</span>: true             <span class="com"># 解析失败时报出具体字段名，便于排查</span></code></pre></div>
+<h3>6.2 <code>analysis_options.yaml</code>（忽略生成文件的 lint）</h3>
+<div class="code"><div class="code-bar"><span>yaml</span><button type="button" class="copy">复制</button></div><pre><code><span class="key">include</span>: package:flutter_lints/flutter.yaml
+
+<span class="key">analyzer</span>:
+<span class="key">  exclude</span>:
+    - <span class="str">&quot;**/*.g.dart&quot;</span></code></pre></div>
+<h3>6.3 生成命令</h3>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy">复制</button></div><pre><code><span class="com"># 单次生成</span>
+<span class="kw">dart</span> run build_runner build <span class="ann">--delete-conflicting-outputs</span>
+
+<span class="com"># 开发时监听自动生成</span>
+<span class="kw">dart</span> run build_runner watch <span class="ann">--delete-conflicting-outputs</span></code></pre></div>
+<div class="note">新增 / 修改模型字段后必须重新执行生成命令。</div>
+<h2 id="s7">7. 模型模板</h2>
+<h3>7.1 标准响应模型（最常用）</h3>
+<p><code>lib/models/user/user.dart</code></p>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">import</span> <span class="str">&#x27;../converters/int_bool_converter.dart&#x27;</span>;
+<span class="kw">import</span> <span class="str">&#x27;../converters/string_converter.dart&#x27;</span>;
+<span class="kw">import</span> <span class="str">&#x27;../converters/timestamp_converter.dart&#x27;</span>;
+<span class="kw">import</span> <span class="str">&#x27;user_gender.dart&#x27;</span>;
+
+<span class="kw">part</span> <span class="str">&#x27;user.g.dart&#x27;</span>;
+
+<span class="ann">@JsonSerializable</span>()
+<span class="kw">class</span> <span class="ty">User</span> {
+  <span class="kw">const</span> <span class="ty">User</span>({
+    <span class="kw">required</span> <span class="kw">this</span>.id,
+    <span class="kw">required</span> <span class="kw">this</span>.nickName,
+    <span class="kw">this</span>.avatar,
+    <span class="kw">this</span>.age = <span class="num">0</span>,
+    <span class="kw">this</span>.isVip = <span class="kw">false</span>,
+    <span class="kw">this</span>.gender = <span class="ty">UserGender</span>.unknown,
+    <span class="kw">this</span>.tags = <span class="kw">const</span> [],
+    <span class="kw">this</span>.createdAt,
+    <span class="kw">this</span>.isSelected = <span class="kw">false</span>,
+  });
+
+  <span class="com">/// 后端可能返回 int 或 String，统一转为 String</span>
+  <span class="ann">@StringConverter</span>()
+  <span class="kw">final</span> <span class="ty">String</span> id;
+
+  <span class="com">/// 字段名映射</span>
+  <span class="ann">@JsonKey</span>(name: <span class="str">&#x27;nick_name&#x27;</span>, defaultValue: <span class="str">&#x27;&#x27;</span>)
+  <span class="kw">final</span> <span class="ty">String</span> nickName;
+
+  <span class="com">/// 可空字段</span>
+  <span class="ann">@JsonKey</span>(name: <span class="str">&#x27;avatar_url&#x27;</span>)
+  <span class="kw">final</span> <span class="ty">String</span>? avatar;
+
+  <span class="com">/// 默认值兜底</span>
+  <span class="ann">@JsonKey</span>(defaultValue: <span class="num">0</span>)
+  <span class="kw">final</span> <span class="ty">int</span> age;
+
+  <span class="com">/// 0/1 → bool</span>
+  <span class="ann">@JsonKey</span>(name: <span class="str">&#x27;is_vip&#x27;</span>)
+  <span class="ann">@IntBoolConverter</span>()
+  <span class="kw">final</span> <span class="ty">bool</span> isVip;
+
+  <span class="com">/// 枚举 + 未知值兜底</span>
+  <span class="ann">@JsonKey</span>(defaultValue: <span class="ty">UserGender</span>.unknown, unknownEnumValue: <span class="ty">UserGender</span>.unknown)
+  <span class="kw">final</span> <span class="ty">UserGender</span> gender;
+
+  <span class="com">/// 列表默认空数组</span>
+  <span class="ann">@JsonKey</span>(defaultValue: [])
+  <span class="kw">final</span> <span class="ty">List</span>&lt;<span class="ty">String</span>&gt; tags;
+
+  <span class="com">/// 时间戳 → DateTime</span>
+  <span class="ann">@JsonKey</span>(name: <span class="str">&#x27;created_at&#x27;</span>)
+  <span class="ann">@TimestampConverter</span>()
+  <span class="kw">final</span> <span class="ty">DateTime</span>? createdAt;
+
+  <span class="com">/// 仅本地 UI 状态，不参与序列化</span>
+  <span class="ann">@JsonKey</span>(includeFromJson: <span class="kw">false</span>, includeToJson: <span class="kw">false</span>)
+  <span class="kw">final</span> <span class="ty">bool</span> isSelected;
+
+  <span class="kw">factory</span> <span class="ty">User</span>.fromJson(<span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; json) =&gt; _$UserFromJson(json);
+
+  <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; toJson() =&gt; _$UserToJson(<span class="kw">this</span>);
+}</code></pre></div>
+<h3>7.2 嵌套模型 / 模型列表</h3>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">import</span> <span class="str">&#x27;../user/user.dart&#x27;</span>;
+
+<span class="kw">part</span> <span class="str">&#x27;login_result.g.dart&#x27;</span>;
+
+<span class="ann">@JsonSerializable</span>()
+<span class="kw">class</span> <span class="ty">LoginResult</span> {
+  <span class="kw">const</span> <span class="ty">LoginResult</span>({
+    <span class="kw">required</span> <span class="kw">this</span>.token,
+    <span class="kw">required</span> <span class="kw">this</span>.user,
+    <span class="kw">this</span>.friends = <span class="kw">const</span> [],
+  });
+
+  <span class="ann">@JsonKey</span>(name: <span class="str">&#x27;access_token&#x27;</span>, defaultValue: <span class="str">&#x27;&#x27;</span>)
+  <span class="kw">final</span> <span class="ty">String</span> token;
+
+  <span class="com">/// 嵌套对象：直接声明类型，自动调用 User.fromJson</span>
+  <span class="kw">final</span> <span class="ty">User</span> user;
+
+  <span class="com">/// 嵌套列表</span>
+  <span class="ann">@JsonKey</span>(defaultValue: [])
+  <span class="kw">final</span> <span class="ty">List</span>&lt;<span class="ty">User</span>&gt; friends;
+
+  <span class="kw">factory</span> <span class="ty">LoginResult</span>.fromJson(<span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; json) =&gt;
+      _$LoginResultFromJson(json);
+
+  <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; toJson() =&gt; _$LoginResultToJson(<span class="kw">this</span>);
+}</code></pre></div>
+<h3>7.3 请求模型（只需 toJson）</h3>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">part</span> <span class="str">&#x27;login_request.g.dart&#x27;</span>;
+
+<span class="ann">@JsonSerializable</span>(createFactory: <span class="kw">false</span>)
+<span class="kw">class</span> <span class="ty">LoginRequest</span> {
+  <span class="kw">const</span> <span class="ty">LoginRequest</span>({<span class="kw">required</span> <span class="kw">this</span>.phone, <span class="kw">required</span> <span class="kw">this</span>.password});
+
+  <span class="kw">final</span> <span class="ty">String</span> phone;
+
+  <span class="ann">@JsonKey</span>(name: <span class="str">&#x27;pwd&#x27;</span>)
+  <span class="kw">final</span> <span class="ty">String</span> password;
+
+  <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; toJson() =&gt; _$LoginRequestToJson(<span class="kw">this</span>);
+}</code></pre></div>
+<h3>7.4 枚举</h3>
+<p><code>lib/models/user/user_gender.dart</code></p>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">enum</span> <span class="ty">UserGender</span> {
+  <span class="ann">@JsonValue</span>(<span class="num">0</span>)
+  unknown,
+  <span class="ann">@JsonValue</span>(<span class="num">1</span>)
+  male,
+  <span class="ann">@JsonValue</span>(<span class="num">2</span>)
+  female,
+}</code></pre></div>
+<div class="note">字段使用时必须配合 <code>@JsonKey(unknownEnumValue: UserGender.unknown)</code>，防止后端新增取值导致崩溃。</div>
+<h2 id="s8">8. 通用结构</h2>
+<h3>8.1 统一响应 <code>BaseResponse&lt;T&gt;</code></h3>
+<p>后端约定格式：<code>{ &quot;code&quot;: 0, &quot;msg&quot;: &quot;success&quot;, &quot;data&quot;: {...} }</code></p>
+<p><code>lib/models/common/base_response.dart</code></p>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">part</span> <span class="str">&#x27;base_response.g.dart&#x27;</span>;
+
+<span class="ann">@JsonSerializable</span>(genericArgumentFactories: <span class="kw">true</span>)
+<span class="kw">class</span> <span class="ty">BaseResponse</span>&lt;<span class="ty">T</span>&gt; {
+  <span class="kw">const</span> <span class="ty">BaseResponse</span>({<span class="kw">required</span> <span class="kw">this</span>.code, <span class="kw">required</span> <span class="kw">this</span>.message, <span class="kw">this</span>.data});
+
+  <span class="ann">@JsonKey</span>(defaultValue: -<span class="num">1</span>)
+  <span class="kw">final</span> <span class="ty">int</span> code;
+
+  <span class="ann">@JsonKey</span>(name: <span class="str">&#x27;msg&#x27;</span>, defaultValue: <span class="str">&#x27;&#x27;</span>)
+  <span class="kw">final</span> <span class="ty">String</span> message;
+
+  <span class="kw">final</span> <span class="ty">T</span>? data;
+
+  <span class="ty">bool</span> <span class="kw">get</span> isSuccess =&gt; code == <span class="num">0</span>;
+
+  <span class="kw">factory</span> <span class="ty">BaseResponse</span>.fromJson(
+    <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; json,
+    <span class="ty">T</span> <span class="ty">Function</span>(<span class="ty">Object</span>? json) fromJsonT,
+  ) =&gt;
+      _$BaseResponseFromJson(json, fromJsonT);
+
+  <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; toJson(<span class="ty">Object</span>? <span class="ty">Function</span>(<span class="ty">T</span> value) toJsonT) =&gt;
+      _$BaseResponseToJson(<span class="kw">this</span>, toJsonT);
+}</code></pre></div>
+<h3>8.2 分页结构 <code>PageData&lt;T&gt;</code></h3>
+<p>后端约定格式：<code>{ &quot;list&quot;: [...], &quot;total&quot;: 100, &quot;page&quot;: 1, &quot;page_size&quot;: 20 }</code></p>
+<p><code>lib/models/common/page_data.dart</code></p>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">part</span> <span class="str">&#x27;page_data.g.dart&#x27;</span>;
+
+<span class="ann">@JsonSerializable</span>(genericArgumentFactories: <span class="kw">true</span>)
+<span class="kw">class</span> <span class="ty">PageData</span>&lt;<span class="ty">T</span>&gt; {
+  <span class="kw">const</span> <span class="ty">PageData</span>({
+    <span class="kw">this</span>.list = <span class="kw">const</span> [],
+    <span class="kw">this</span>.total = <span class="num">0</span>,
+    <span class="kw">this</span>.page = <span class="num">1</span>,
+    <span class="kw">this</span>.pageSize = <span class="num">20</span>,
+  });
+
+  <span class="ann">@JsonKey</span>(defaultValue: [])
+  <span class="kw">final</span> <span class="ty">List</span>&lt;<span class="ty">T</span>&gt; list;
+
+  <span class="ann">@JsonKey</span>(defaultValue: <span class="num">0</span>)
+  <span class="kw">final</span> <span class="ty">int</span> total;
+
+  <span class="ann">@JsonKey</span>(defaultValue: <span class="num">1</span>)
+  <span class="kw">final</span> <span class="ty">int</span> page;
+
+  <span class="ann">@JsonKey</span>(name: <span class="str">&#x27;page_size&#x27;</span>, defaultValue: <span class="num">20</span>)
+  <span class="kw">final</span> <span class="ty">int</span> pageSize;
+
+  <span class="ty">bool</span> <span class="kw">get</span> hasMore =&gt; page * pageSize &lt; total;
+
+  <span class="kw">factory</span> <span class="ty">PageData</span>.fromJson(
+    <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; json,
+    <span class="ty">T</span> <span class="ty">Function</span>(<span class="ty">Object</span>? json) fromJsonT,
+  ) =&gt;
+      _$PageDataFromJson(json, fromJsonT);
+
+  <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt; toJson(<span class="ty">Object</span>? <span class="ty">Function</span>(<span class="ty">T</span> value) toJsonT) =&gt;
+      _$PageDataToJson(<span class="kw">this</span>, toJsonT);
+}</code></pre></div>
+<h2 id="s9">9. 通用转换器</h2>
+<h3>9.1 <code>IntBoolConverter</code>：0/1 ↔ bool</h3>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">class</span> <span class="ty">IntBoolConverter</span> <span class="kw">implements</span> <span class="ty">JsonConverter</span>&lt;<span class="ty">bool</span>, <span class="ty">Object</span>?&gt; {
+  <span class="kw">const</span> <span class="ty">IntBoolConverter</span>();
+
+  <span class="ann">@override</span>
+  <span class="ty">bool</span> fromJson(<span class="ty">Object</span>? json) =&gt; json == <span class="num">1</span> || json == <span class="kw">true</span> || json == <span class="str">&#x27;1&#x27;</span>;
+
+  <span class="ann">@override</span>
+  <span class="ty">int</span> toJson(<span class="ty">bool</span> object) =&gt; object ? <span class="num">1</span> : <span class="num">0</span>;
+}</code></pre></div>
+<h3>9.2 <code>TimestampConverter</code>：秒级时间戳 ↔ DateTime</h3>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">class</span> <span class="ty">TimestampConverter</span> <span class="kw">implements</span> <span class="ty">JsonConverter</span>&lt;<span class="ty">DateTime</span>?, <span class="ty">Object</span>?&gt; {
+  <span class="kw">const</span> <span class="ty">TimestampConverter</span>();
+
+  <span class="ann">@override</span>
+  <span class="ty">DateTime</span>? fromJson(<span class="ty">Object</span>? json) {
+    <span class="kw">final</span> seconds = json is <span class="ty">num</span> ? json.toInt() : <span class="ty">int</span>.tryParse(<span class="str">&#x27;$json&#x27;</span>);
+    <span class="kw">if</span> (seconds == <span class="kw">null</span>) <span class="kw">return</span> <span class="kw">null</span>;
+    <span class="kw">return</span> <span class="ty">DateTime</span>.fromMillisecondsSinceEpoch(seconds * <span class="num">1000</span>);
+  }
+
+  <span class="ann">@override</span>
+  <span class="ty">int</span>? toJson(<span class="ty">DateTime</span>? object) =&gt;
+      object == <span class="kw">null</span> ? <span class="kw">null</span> : object.millisecondsSinceEpoch ~/ <span class="num">1000</span>;
+}</code></pre></div>
+<div class="note">若后端返回毫秒时间戳，去掉 <code>* 1000</code> 与 <code>~/ 1000</code>，并命名为 <code>MillisTimestampConverter</code>。</div>
+<h3>9.3 <code>StringConverter</code>：任意类型 → String</h3>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">import</span> <span class="str">&#x27;package:json_annotation/json_annotation.dart&#x27;</span>;
+
+<span class="kw">class</span> <span class="ty">StringConverter</span> <span class="kw">implements</span> <span class="ty">JsonConverter</span>&lt;<span class="ty">String</span>, <span class="ty">Object</span>?&gt; {
+  <span class="kw">const</span> <span class="ty">StringConverter</span>();
+
+  <span class="ann">@override</span>
+  <span class="ty">String</span> fromJson(<span class="ty">Object</span>? json) =&gt; json?.toString() ?? <span class="str">&#x27;&#x27;</span>;
+
+  <span class="ann">@override</span>
+  <span class="ty">String</span> toJson(<span class="ty">String</span> object) =&gt; object;
+}</code></pre></div>
+<h3>9.4 单字段临时转换（不复用时）</h3>
+<p>只在某个字段使用的转换，可直接写静态方法，无需新建 Converter：</p>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="ann">@JsonKey</span>(name: <span class="str">&#x27;price&#x27;</span>, fromJson: _centToYuan)
+<span class="kw">final</span> <span class="ty">double</span> price;
+
+<span class="kw">static</span> <span class="ty">double</span> _centToYuan(<span class="ty">Object</span>? v) =&gt; ((v as <span class="ty">num</span>?) ?? <span class="num">0</span>) / <span class="num">100</span>;</code></pre></div>
+<h2 id="s10">10. 在 api 层使用</h2>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="kw">class</span> <span class="ty">UserApi</span> {
+  <span class="ty">UserApi</span>(<span class="kw">this</span>._dio);
+  <span class="kw">final</span> <span class="ty">Dio</span> _dio;
+
+  <span class="com">/// data 为单个对象</span>
+  <span class="ty">Future</span>&lt;<span class="ty">User</span>&gt; getUserDetail(<span class="ty">String</span> id) <span class="kw">async</span> {
+    <span class="kw">final</span> res = <span class="kw">await</span> _dio.<span class="kw">get</span>(<span class="ty">ApiPaths</span>.userDetail(id));
+    <span class="kw">final</span> resp = <span class="ty">BaseResponse</span>&lt;<span class="ty">User</span>&gt;.fromJson(
+      res.data as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;,
+      (json) =&gt; <span class="ty">User</span>.fromJson(json as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;),
+    );
+    <span class="kw">if</span> (!resp.isSuccess || resp.data == <span class="kw">null</span>) {
+      <span class="kw">throw</span> <span class="ty">ApiException</span>(resp.code, resp.message);
+    }
+    <span class="kw">return</span> resp.data!;
+  }
+
+  <span class="com">/// data 为分页对象</span>
+  <span class="ty">Future</span>&lt;<span class="ty">PageData</span>&lt;<span class="ty">User</span>&gt;&gt; getUserList(<span class="ty">int</span> page) <span class="kw">async</span> {
+    <span class="kw">final</span> res = <span class="kw">await</span> _dio.<span class="kw">get</span>(<span class="ty">ApiPaths</span>.userList, queryParameters: {<span class="str">&#x27;page&#x27;</span>: page});
+    <span class="kw">final</span> resp = <span class="ty">BaseResponse</span>&lt;<span class="ty">PageData</span>&lt;<span class="ty">User</span>&gt;&gt;.fromJson(
+      res.data as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;,
+      (json) =&gt; <span class="ty">PageData</span>&lt;<span class="ty">User</span>&gt;.fromJson(
+        json as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;,
+        (item) =&gt; <span class="ty">User</span>.fromJson(item as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;),
+      ),
+    );
+    <span class="kw">return</span> resp.data ?? <span class="kw">const</span> <span class="ty">PageData</span>&lt;<span class="ty">User</span>&gt;();
+  }
+
+  <span class="com">/// data 为数组</span>
+  <span class="ty">Future</span>&lt;<span class="ty">List</span>&lt;<span class="ty">User</span>&gt;&gt; getFriends() <span class="kw">async</span> {
+    <span class="kw">final</span> res = <span class="kw">await</span> _dio.<span class="kw">get</span>(<span class="ty">ApiPaths</span>.friends);
+    <span class="kw">final</span> resp = <span class="ty">BaseResponse</span>&lt;<span class="ty">List</span>&lt;<span class="ty">User</span>&gt;&gt;.fromJson(
+      res.data as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;,
+      (json) =&gt; (json as <span class="ty">List</span>? ?? [])
+          .map((e) =&gt; <span class="ty">User</span>.fromJson(e as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;))
+          .toList(),
+    );
+    <span class="kw">return</span> resp.data ?? [];
+  }
+
+  <span class="com">/// 提交请求体</span>
+  <span class="ty">Future</span>&lt;<span class="ty">LoginResult</span>&gt; login(<span class="ty">LoginRequest</span> req) <span class="kw">async</span> {
+    <span class="kw">final</span> res = <span class="kw">await</span> _dio.post(<span class="ty">ApiPaths</span>.login, data: req.toJson());
+    <span class="kw">final</span> resp = <span class="ty">BaseResponse</span>&lt;<span class="ty">LoginResult</span>&gt;.fromJson(
+      res.data as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;,
+      (json) =&gt; <span class="ty">LoginResult</span>.fromJson(json as <span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">dynamic</span>&gt;),
+    );
+    <span class="kw">return</span> resp.data!;
+  }
+}</code></pre></div>
+<h2 id="s11">11. barrel 文件</h2>
+<p><code>lib/models/models.dart</code>：业务层统一 <code>import &#x27;package:&lt;项目名&gt;/models/models.dart&#x27;;</code></p>
+<div class="code"><div class="code-bar"><span>dart</span><button type="button" class="copy">复制</button></div><pre><code><span class="com">// common</span>
+<span class="kw">export</span> <span class="str">&#x27;common/base_response.dart&#x27;</span>;
+<span class="kw">export</span> <span class="str">&#x27;common/page_data.dart&#x27;</span>;
+
+<span class="com">// converters</span>
+<span class="kw">export</span> <span class="str">&#x27;converters/int_bool_converter.dart&#x27;</span>;
+<span class="kw">export</span> <span class="str">&#x27;converters/string_converter.dart&#x27;</span>;
+<span class="kw">export</span> <span class="str">&#x27;converters/timestamp_converter.dart&#x27;</span>;
+
+<span class="com">// auth</span>
+<span class="kw">export</span> <span class="str">&#x27;auth/login_request.dart&#x27;</span>;
+<span class="kw">export</span> <span class="str">&#x27;auth/login_result.dart&#x27;</span>;
+
+<span class="com">// user</span>
+<span class="kw">export</span> <span class="str">&#x27;user/user.dart&#x27;</span>;
+<span class="kw">export</span> <span class="str">&#x27;user/user_gender.dart&#x27;</span>;</code></pre></div>
+<div class="note">不要 export <code>*.g.dart</code> 文件；新增模型后记得在此追加 export。</div>
+<h2 id="s12">12. <code>@JsonKey</code> 常用参数速查</h2>
+<div class="table"><table><thead><tr><th>参数</th><th>作用</th><th>示例</th></tr></thead><tbody><tr><td><code>name</code></td><td>JSON 字段名映射</td><td><code>@JsonKey(name: &#x27;nick_name&#x27;)</code></td></tr><tr><td><code>defaultValue</code></td><td>字段缺失或为 null 时的默认值（需为常量）</td><td><code>@JsonKey(defaultValue: 0)</code></td></tr><tr><td><code>fromJson</code> / <code>toJson</code></td><td>自定义单字段转换（顶层函数或静态方法）</td><td><code>@JsonKey(fromJson: _parse)</code></td></tr><tr><td><code>unknownEnumValue</code></td><td>枚举未知值兜底</td><td><code>@JsonKey(unknownEnumValue: X.unknown)</code></td></tr><tr><td><code>includeFromJson</code> / <code>includeToJson</code></td><td>是否参与反序列化 / 序列化</td><td><code>@JsonKey(includeToJson: false)</code></td></tr><tr><td><code>includeIfNull</code></td><td>单字段控制 null 是否输出</td><td><code>@JsonKey(includeIfNull: true)</code></td></tr><tr><td><code>required</code></td><td>JSON 中必须包含该 key，否则抛异常</td><td><code>@JsonKey(required: true)</code></td></tr><tr><td><code>disallowNullValue</code></td><td>不允许值为 null</td><td><code>@JsonKey(disallowNullValue: true)</code></td></tr></tbody></table></div>
+<h2 id="s13">13. 新增模型检查清单</h2>
+<ul class="checklist"><li><label><input type="checkbox"> <span>文件放在 <code>lib/models/&lt;模块&gt;/</code> 下，文件名 snake_case</span></label></li><li><label><input type="checkbox"> <span>标注 <code>@JsonSerializable()</code>，声明 <code>part &#x27;xxx.g.dart&#x27;;</code></span></label></li><li><label><input type="checkbox"> <span>所有字段为 <code>final</code></span></label></li><li><label><input type="checkbox"> <span>与后端不一致的字段已加 <code>@JsonKey(name:)</code></span></label></li><li><label><input type="checkbox"> <span>非空字段已确认后端必返回，或已加 <code>defaultValue</code></span></label></li><li><label><input type="checkbox"> <span>枚举字段已加 <code>unknownEnumValue</code></span></label></li><li><label><input type="checkbox"> <span>特殊类型（bool、时间、金额等）已使用 Converter</span></label></li><li><label><input type="checkbox"> <span>本地字段已排除序列化</span></label></li><li><label><input type="checkbox"> <span>已在 <code>models.dart</code> 中 export</span></label></li><li><label><input type="checkbox"> <span>已执行 <code>build_runner</code> 生成并提交 <code>*.g.dart</code></span></label></li></ul>
+<h2 id="s14">14. 常见问题</h2>
+<p><strong>Q：执行 build_runner 报 conflicting outputs？</strong><br>加上 <code>--delete-conflicting-outputs</code> 参数。</p>
+<p>**Q：提示 <code>_$XxxFromJson</code> 未定义？**<br>检查 <code>part &#x27;xxx.g.dart&#x27;;</code> 文件名是否与当前文件一致，然后重新执行生成命令。</p>
+<p>**Q：解析时报 <code>type &#x27;Null&#x27; is not a subtype of type &#x27;String&#x27;</code>？**<br>后端未返回该字段或返回了 null。为该字段加 <code>defaultValue</code>，或改为可空类型。开启 <code>checked: true</code> 后错误信息会包含具体字段名。</p>
+<p><strong>Q：后端同一字段有时返回 int、有时返回 String？</strong><br>使用 <code>StringConverter</code> 或自定义 Converter 统一处理，参数类型声明为 <code>Object?</code>。</p>
+<p>**Q：需要 <code>copyWith</code> / 值相等比较？**<br><code>json_serializable</code> 不生成这些。若需要值比较，可让模型继承 <code>Equatable</code> 并实现 <code>props</code>；<code>copyWith</code> 按需手写。</p>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var code=btn.closest('.code').querySelector('code').innerText;
+    var done=function(){btn.textContent='已复制';setTimeout(function(){btn.textContent='复制'},1500)};
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(code).then(done)}
+    else{var t=document.createElement('textarea');t.value=code;document.body.appendChild(t);t.select();
+      try{document.execCommand('copy');done()}catch(e){}document.body.removeChild(t)}
+  });
+});
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var heads=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1))});
+function onScroll(){var idx=0;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<120)idx=i});
+  links.forEach(function(a,i){a.classList.toggle('active',i===idx)})}
+window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+var root=document.documentElement,tb=document.querySelector('.theme-btn');
+function curDark(){var t=root.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function label(){tb.textContent=curDark()?'浅色模式':'深色模式'}
+try{var saved=localStorage.getItem('theme');if(saved)root.setAttribute('data-theme',saved)}catch(e){}
+label();
+tb.addEventListener('click',function(){var n=curDark()?'light':'dark';root.setAttribute('data-theme',n);
+  try{localStorage.setItem('theme',n)}catch(e){}label()});
+</script>
+</body>
+</html>
