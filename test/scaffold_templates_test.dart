@@ -74,8 +74,9 @@ void main() {
       }
     });
 
-    test('contain exactly the page and common types', () {
-      expect(scaffoldTemplates.keys.toSet(), {'page', 'common'});
+    test('contain exactly the bloc, page and common types', () {
+      expect(scaffoldTemplates.keys.toSet(), {'bloc', 'page', 'common'});
+      expect(scaffoldTemplates['bloc'], hasLength(9));
       expect(scaffoldTemplates['page'], hasLength(3));
       expect(scaffoldTemplates['common'], hasLength(24));
     });

@@ -1,0 +1,19 @@
+part of '{{name}}_{{flavour}}.dart';
+
+enum {{Name}}Status { initial, loading, success, failure }
+
+final class {{Name}}State extends Equatable {
+  const {{Name}}State({this.status = {{Name}}Status.initial, this.error});
+
+  final {{Name}}Status status;
+  final ApiException? error;
+
+  {{Name}}State copyWith({{{Name}}Status? status, ApiException? Function()? error}) =>
+      {{Name}}State(
+        status: status ?? this.status,
+        error: error == null ? this.error : error(),
+      );
+
+  @override
+  List<Object?> get props => [status, error];
+}

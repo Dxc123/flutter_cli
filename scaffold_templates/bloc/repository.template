@@ -1,0 +1,2 @@
+/// 调用 api，处理缓存与数据组合；Cubit / Bloc 不直接调用 api
+class {{Name}}Repository {}

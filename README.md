@@ -17,7 +17,7 @@ dart pub global deactivate cli                                                  
 
 ```bash
 cli create project:my_app -t getx   # 生成一个 GetX 项目
-cli create page:home                # 在当前目录生成 GetX 页面
+cli create page:home                # 生成页面，按当前项目自动选择 GetX 或 Bloc 写法
 cli --help                          # 查看全部命令
 ```
 
@@ -58,7 +58,76 @@ flutter run --dart-define-from-file=.env.dev.json
 - 接口地址默认是 `https://api.example.com`，在 `.env.dev.json` 里改成你的；没改之前登录会提示网络错误。
 - Android / iOS 的多渠道（flavor）配置需要自己加。
 
+### 改造已有项目
+
+在用 `flutter create` 建好的项目根目录执行，补齐规范的目录、依赖和配置：
+
+```bash
+cli init -t bloc       # 可选 getx / bloc / riverpod
+```
+
+- `pubspec.yaml` 的 `environment.sdk` 下限要在 3.8 以上（Flutter 3.32+），否则生成的代码无法编译。
+- 与已有文件冲突时先列出来让你确认，加 `-y` 直接覆盖；请先提交代码。没改过的计数器示例会直接替换。
+- 已有的 `README.md`、`AGENTS.md`、`.env.*.json` 保留；`lib/` 下模板里没有的文件不会改动，需要自己迁移。
+- `--no-db`、`--no-pub`、`--flutter` 与 `create project` 相同。
+
+## Bloc 项目
+
+以下命令在 Bloc 项目（`pubspec.yaml` 里有 `flutter_bloc`）的任意子目录都能执行。`on <模块>` 指定 `lib/features/` 或 `lib/models/` 下的目录，不写时与名称相同。
+
+### 生成功能代码
+
+```bash
+cli create page:order                  # 页面 + Cubit + 仓库 + 测试，并注册路由和依赖注入
+cli create page:order_detail on order  # 放进已有的 order 模块
+cli create page:pay on order --bloc    # 用 Bloc（event / state）代替 Cubit
+cli create cubit:filter on order       # 只生成 Cubit，bloc:<名称> 同理
+cli create widget:order_card on order  # 模块内组件；不写 on 时放在 lib/core/widgets/
+cli create api:order                   # 接口类 + 路径常量 + 依赖注入
+cli create repository:order            # 仓库，有同名接口类时自动注入
+```
+
+会自动修改 `app/di.dart`、`app/router/`、`api/api_paths.dart`。找不到合适的插入位置时不会硬改，而是打印需要手动添加的代码。重复执行不会重复添加。
+
+类名与 Flutter 或常用依赖重名（如 `page:form` 的 `FormState`）、路由路径已被占用、已有方法的签名不同时会报错，不写入任何文件。
+
+### 根据 JSON 生成模型
+
+```bash
+cli generate model:order on order with assets/models/order.json
+cli generate model:order on order from https://example.com/api/order
+```
+
+- 每个类一个文件，放在 `lib/models/<模块>/`，自动更新 `models.dart` 并执行 `build_runner`。
+- 接口外层的 `code / msg / data` 和分页结构会自动去掉。
+- 名称以 `_request` 结尾时生成只有 `toJson` 的请求模型。
+- 嵌套对象与已有类重名时直接复用并提示，请确认字段一致。重新生成时只改写本模型上次生成的嵌套类（带“… 的嵌套模型”注释）；模型文件里还有自己加的类、扩展等代码时会拒绝重新生成。
+- 字段类型按示例推断，值为 `null` 或空列表时无法推断，请检查生成结果。
+
+### 多语言
+
+```bash
+cli generate locales                   # 把 assets/locales/<语言>.json 合并到 lib/l10n/*.arb
+cli generate locales i18n              # 指定目录
+```
+
+`zh_CN` 这类默认地区合并到 `app_zh.arb`，`zh_TW`、`en_GB` 等写入各自的 ARB。只有 `en_GB` 而项目中没有 `app_en.arb` 时两个都写，因为 gen-l10n 要求每种语言都有不带地区的 ARB。
+
+`generate` 命令加 `--no-build` 时只生成文件，不执行 `build_runner` / `gen-l10n`。
+
+### 依赖和 import
+
+任何 Dart / Flutter 项目都能用：
+
+```bash
+cli install dio path:1.6.4             # 添加依赖，--dev 添加到 dev_dependencies
+cli remove dio
+cli sort .                             # 整理 lib/ 下的 import，也可以传文件或目录
+```
+
 ## 生成页面和 common 目录（GetX）
+
+不在 Bloc 项目里时，`create page` 生成 GetX 页面；在 Bloc 项目里可以加 `-t getx` 指定。
 
 ```bash
 cli create page:user_info   # 生成 modules/user_info/ 下的 controller、binding、view
@@ -85,7 +154,7 @@ common 里没有 `paddingAll`、`marginAll` 这类扩展，直接用 GetX 自带
 | `cli -c` | 删除旧版本留下的模板缓存 |
 | `cli generate icons` | 用 iconfont 压缩包（默认 `assets/icons_download.zip`）生成图标类 |
 
-会删除或覆盖文件的命令（`-w`、`-x`、`-d`、`-c`、`create page/common`）执行前会确认，加 `-y` 跳过确认。在 CI 等无法交互的环境里必须加 `-y`。
+会删除或覆盖文件的命令（`-w`、`-x`、`-d`、`-c`、`create`、`generate model/locales`、`init`）执行前会确认，加 `-y` 跳过确认。在 CI 等无法交互的环境里必须加 `-y`。
 
 ## 代码混淆
 
@@ -110,7 +179,7 @@ dart test
 模板源码：
 
 - `templates/`：`create project` 用的三种项目模板，`_common/` 是三者共用的文件。
-- `scaffold_templates/`：`create page` 和 `create common` 用的模板。
+- `scaffold_templates/`：`create page`、`create common` 用的模板，`bloc/` 是 Bloc 项目各 `create` 命令用的模板。
 
 改完模板后执行 `dart run tool/bundle_templates.dart` 重新打包，否则改动不会生效（单测会检查这一点）。
 

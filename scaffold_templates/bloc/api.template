@@ -1,0 +1,26 @@
+import 'package:{{package}}/models/models.dart';
+import 'api_client.dart';
+import 'api_paths.dart';
+
+/// {{name}} 模块接口
+class {{Name}}Api {
+  {{Name}}Api(this._client);
+
+  final ApiClient _client;
+
+  /// data 为单个对象
+  Future<{{model}}> get{{Name}}Detail(String id) => _client.get(
+        ApiPaths.{{field}}Detail(id),
+        parser: (json) => {{parseJson}},
+      );
+
+  /// data 为分页对象
+  Future<PageData<{{model}}>> get{{Name}}List(int page) => _client.get(
+        ApiPaths.{{field}}List,
+        queryParameters: {'page': page},
+        parser: (json) => PageData<{{model}}>.fromJson(
+          json as Map<String, dynamic>,
+          (item) => {{parseItem}},
+        ),
+      );
+}

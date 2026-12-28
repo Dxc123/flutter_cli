@@ -1,0 +1,13 @@
+part of '{{name}}_bloc.dart';
+
+sealed class {{Name}}Event extends Equatable {
+  const {{Name}}Event();
+
+  @override
+  List<Object?> get props => [];
+}
+
+/// 进入页面或重试时加载数据
+final class {{Name}}Started extends {{Name}}Event {
+  const {{Name}}Started();
+}

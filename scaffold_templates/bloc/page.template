@@ -1,0 +1,22 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+{{imports}}
+
+class {{Name}}Page extends StatelessWidget {
+  const {{Name}}Page({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('{{Name}}'), centerTitle: true),
+      body: BlocBuilder<{{StateClass}}, {{Name}}State>(
+        builder: (context, state) => switch (state.status) {
+          {{Name}}Status.initial || {{Name}}Status.loading => {{loadingView}},
+          {{Name}}Status.failure => {{errorView}},
+          {{Name}}Status.success => const Center(child: Text('{{Name}}Page')),
+        },
+      ),
+    );
+  }
+}

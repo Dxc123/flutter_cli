@@ -1,5 +1,5 @@
 name: cli
-description: A command-line toolkit for Flutter GetX projects.
+description: A command-line toolkit for Flutter GetX, Bloc and Riverpod projects.
 version: 1.0.0
 # repository: https://github.com/my_org/my_repo
 

@@ -1,5 +1,13 @@
 ## Unreleased
 
+- 新增 Bloc 项目的增量生成命令（参考 get_cli，按 Bloc 目录结构规范）：
+  - `cli create page|cubit|bloc|widget|view|repository|api:<name> [on <module>]`，自动更新 `di.dart`、路由和 `api_paths.dart`；
+  - `cli generate model[:<name>] [on <module>] with <file.json> | from <url>`，生成 json_serializable 模型；
+  - `cli generate locales [dir]`，把 JSON 合并到 ARB 文件。
+- 新增 `cli init`（把已有 Flutter 项目改造成规范结构）、`cli install` / `cli remove`（增删依赖）、`cli sort`（整理 import）。
+- **行为变化**：在 Bloc 项目中执行 `cli create page:<name>` 会生成 Bloc 代码，原来生成 GetX 页面；加 `-t getx` 恢复原行为。其他项目不受影响。
+- **行为变化**：全局选项（`-y` 除外）与子命令同时使用时报错退出（64）。原来会忽略子命令、执行全局选项，例如 `cli create page:home -d` 会去删除资源。
+  子命令拼错时（如 `cli instal x -d`）同样报错，不再执行全局选项。
 - `cli obfuscate config` 的敏感词表补充 777 个词，并新增 11 个子串片段：按 Apple 审核敏感词规则对整个混淆词池逐词审读，
   覆盖审核/评估、演示/测试/开发、支付/收益/提现、代理/抓包、色情低俗与粗口、赌博、毒品烟酒、宗教、政治与种族、暴力死亡、未成年等，
   可用词池由约 3850 个降到约 3070 个。

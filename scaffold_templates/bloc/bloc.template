@@ -1,0 +1,26 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:{{package}}/api/api_exception.dart';
+import '../../repository/{{module}}_repository.dart';
+
+part '{{name}}_event.dart';
+part '{{name}}_state.dart';
+
+class {{Name}}Bloc extends Bloc<{{Name}}Event, {{Name}}State> {
+  {{Name}}Bloc(this._repository) : super(const {{Name}}State()) {
+    on<{{Name}}Started>(_onStarted);
+  }
+
+  final {{Module}}Repository _repository;
+
+  Future<void> _onStarted({{Name}}Started event, Emitter<{{Name}}State> emit) async {
+    emit(state.copyWith(status: {{Name}}Status.loading, error: () => null));
+    try {
+      await _repository.load{{Name}}();
+      emit(state.copyWith(status: {{Name}}Status.success));
+    } on ApiException catch (error) {
+      emit(state.copyWith(status: {{Name}}Status.failure, error: () => error));
+    }
+  }
+}

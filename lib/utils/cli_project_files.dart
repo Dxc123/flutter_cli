@@ -22,15 +22,19 @@ Directory findProjectRoot(Directory start) {
 }
 
 /// 递归收集 [dir] 下满足 [test] 的文件，跳过构建产物和平台工程目录
-List<File> collectProjectFiles(Directory dir, bool Function(String path) test) {
+///
+/// [dartSource] 为 true 时，`lib/` 下名为 build 的目录按源码处理，不跳过
+List<File> collectProjectFiles(Directory dir, bool Function(String path) test,
+    {bool dartSource = false}) {
   final root = findProjectRoot(dir);
   final files = <File>[];
   void walk(Directory current) {
     for (final entity in current.listSync(followLinks: false)) {
       if (entity is Directory) {
         final name = p.basename(entity.path);
-        final topLevel = p.split(p.relative(entity.path, from: root.path)).first;
-        if (!_ignoredDirs.contains(name) && !_platformDirs.contains(topLevel)) {
+        final parts = p.split(p.relative(entity.path, from: root.path));
+        final isSource = dartSource && name == 'build' && parts.contains('lib');
+        if ((isSource || !_ignoredDirs.contains(name)) && !_platformDirs.contains(parts.first)) {
           walk(entity);
         }
       } else if (entity is File && test(entity.path)) {

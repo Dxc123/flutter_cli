@@ -1,0 +1,45 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:{{package}}/api/api_exception.dart';
+import 'package:{{package}}/features/{{module}}/presentation/{{flavour}}/{{name}}_{{flavour}}.dart';
+import 'package:{{package}}/features/{{module}}/repository/{{module}}_repository.dart';
+
+void main() {
+  group('{{StateClass}}', () {
+    blocTest<{{StateClass}}, {{Name}}State>(
+      '加载成功后进入 success 状态',
+      build: () => {{StateClass}}(_Fake{{Module}}Repository()),
+      act: ({{flavour}}) => {{flavour}}.{{start}},
+      expect: () => [
+        const {{Name}}State(status: {{Name}}Status.loading),
+        const {{Name}}State(status: {{Name}}Status.success),
+      ],
+    );
+
+    final error = _FakeApiException();
+    blocTest<{{StateClass}}, {{Name}}State>(
+      '加载失败后进入 failure 状态并带上错误',
+      build: () => {{StateClass}}(_Fake{{Module}}Repository(error: error)),
+      act: ({{flavour}}) => {{flavour}}.{{start}},
+      expect: () => [
+        const {{Name}}State(status: {{Name}}Status.loading),
+        {{Name}}State(status: {{Name}}Status.failure, error: error),
+      ],
+    );
+  });
+}
+
+class _FakeApiException extends Fake implements ApiException {}
+
+/// 测试用 {{Module}}Repository：不访问网络，未重写的方法调用时抛出 UnimplementedError
+class _Fake{{Module}}Repository extends Fake implements {{Module}}Repository {
+  _Fake{{Module}}Repository({this.error});
+
+  final ApiException? error;
+
+  @override
+  Future<void> load{{Name}}() async {
+    if (error != null) throw error!;
+  }
+}

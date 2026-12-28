@@ -1,0 +1,25 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:{{package}}/api/api_exception.dart';
+import '../../repository/{{module}}_repository.dart';
+
+part '{{name}}_state.dart';
+
+class {{Name}}Cubit extends Cubit<{{Name}}State> {
+  {{Name}}Cubit(this._repository) : super(const {{Name}}State());
+
+  final {{Module}}Repository _repository;
+
+  Future<void> load() async {
+    emit(state.copyWith(status: {{Name}}Status.loading, error: () => null));
+    try {
+      await _repository.load{{Name}}();
+      if (isClosed) return;
+      emit(state.copyWith(status: {{Name}}Status.success));
+    } on ApiException catch (error) {
+      if (isClosed) return;
+      emit(state.copyWith(status: {{Name}}Status.failure, error: () => error));
+    }
+  }
+}
