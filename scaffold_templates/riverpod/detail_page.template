@@ -1,0 +1,24 @@
+{{imports}}
+
+class {{Name}}Page extends ConsumerWidget {
+  const {{Name}}Page({super.key, required this.{{param}}});
+
+  final String {{param}};
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch({{field}}Provider({{param}}));
+    return Scaffold(
+      appBar: AppBar(
+        title: {{title}},
+        centerTitle: true,
+      ),
+      body: state.when(
+        // 替换为实际的内容组件
+        data: (data) => Center(child: Text({{param}})),
+        loading: () => {{loadingView}},
+        error: (error, _) => {{errorView}},
+      ),
+    );
+  }
+}

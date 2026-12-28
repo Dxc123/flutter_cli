@@ -1,0 +1,30 @@
+{{imports}}
+
+{{paramComment}}{{declaration}}
+
+class {{Name}}Notifier extends {{base}}<{{Name}}State{{argType}}> {
+  int _generation = 0;
+
+  @override
+  {{Name}}State build({{arg}}) {
+    ref.onDispose(() => ++_generation); // 销毁后作废进行中的提交
+    return const {{Name}}State();
+  }
+
+  /// 提交，失败时返回错误，成功时返回 null
+  Future<{{errorType}}?> submit() async {
+    if (state.submitting) return null;
+    final generation = _generation;
+    state = state.copyWith(submitting: true, error: () => null);
+    {{errorType}}? failure;
+    try {
+      // 在此调用 DataSource，如 await ref.read(xxxRemoteDataSourceProvider).submit(...)
+      await Future<void>.value();
+    } catch (error) {
+      failure = {{errorValue}};
+    }
+    if (generation != _generation) return null; // 页面已关闭
+    state = state.copyWith(submitting: false, error: () => failure);
+    return failure;
+  }
+}

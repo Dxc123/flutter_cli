@@ -1,18 +1,16 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../cli_codegen/change_set.dart';
+import '../cli_codegen/command_args.dart';
+import '../cli_codegen/flutter_project.dart';
+import '../cli_codegen/json_model.dart';
+import '../cli_codegen/json_source.dart';
+import '../cli_codegen/source_editor.dart';
 import '../cli_create_project/templates.g.dart';
 import '../utils/cli_confirm.dart';
 import '../utils/cli_log_until.dart';
-import 'bloc_project.dart';
-import 'change_set.dart';
-import 'command_args.dart';
-import 'json_model.dart';
-import 'source_editor.dart';
 
 const _modelsDir = 'lib/models';
 const _barrel = '$_modelsDir/models.dart';
@@ -23,35 +21,25 @@ const _barrel = '$_modelsDir/models.dart';
 /// 网址的内容；[runBuildRunner] 在写入后执行，不传时只提示要执行的命令。
 /// 生成成功或用户取消覆盖时返回 true，[runBuildRunner] 失败时返回 false。
 Future<bool> runGenerateModel(
-  BlocProject project,
+  FlutterProject project,
   CommandArgs args, {
   Confirm confirm = askUser,
-  Future<String> Function(Uri url) fetch = fetchJson,
+  FetchJson fetch = fetchJson,
   Future<bool> Function()? runBuildRunner,
 }) async {
   args.rejectExtra();
-  final CommandArgs(:withFile, :from) = args;
-  if ((withFile == null) == (from == null)) {
-    throw const FormatException('请用 with <文件.json> 或 from <网址> 指定 JSON（二选一）');
-  }
-  final url = from == null ? null : _parseUrl(from);
-  final name = args.name != null ? args.requireName('模型名') : _defaultName(withFile, url);
+  final source = JsonSource.parse(args);
+  final name = args.name != null ? args.requireName('模型名') : source.defaultName();
   final module = args.on ?? name;
-
-  // 网址中的参数可能含有 token，提示时去掉
-  final label = url == null ? withFile! : '${url.origin}${url.path}';
-  final json = _decode(url == null ? _readFile(withFile!) : await fetch(url), label);
+  final json = await source.load(fetch);
   final existing = _existingClasses(project, module, name);
   final path = '$_modelsDir/$module/$name.dart';
   final others = _otherCode(project.read(path) ?? '', pascalCase(name));
   if (others.isNotEmpty) {
     final first = RegExp(r'^[^{=;(]+').stringMatch(others)?.trim() ?? '其他代码';
-    throw BlocCliException('$path 中还有 $first，重新生成会丢失。请先移到单独的文件，或换一个模型名');
+    throw CliException('$path 中还有 $first，重新生成会丢失。请先移到单独的文件，或换一个模型名');
   }
   final directory = Directory(project.file('$_modelsDir/$module').path);
-  // 设置了 field_rename 时，没写键名的字段会按它转换，与 JSON 的键对不上
-  final fieldRename = RegExp(r'''^\s*field_rename\s*:\s*['"]?(\w+)''', multiLine: true)
-      .firstMatch(project.read('build.yaml') ?? '')?[1];
   final result = generateModels(
     json,
     name: name,
@@ -60,7 +48,7 @@ Future<bool> runGenerateModel(
       if (directory.existsSync())
         for (final f in directory.listSync()) p.basename(f.path),
     },
-    explicitNames: fieldRename != null && fieldRename != 'none',
+    explicitNames: usesFieldRename(project),
   );
 
   final changes = ChangeSet(project);
@@ -75,7 +63,7 @@ Future<bool> runGenerateModel(
     } else {
       final path = 'converters/${snakeCase(converter)}.dart';
       if (project.exists('$_modelsDir/$path')) {
-        throw BlocCliException('$_modelsDir/$path 已存在，但其中没有 $converter。'
+        throw CliException('$_modelsDir/$path 已存在，但其中没有 $converter。'
             '请在其中添加该类，或把文件改为与其中的类对应的名称');
       }
       changes.create('$_modelsDir/$path', _converterSource(converter));
@@ -97,7 +85,7 @@ Future<bool> runGenerateModel(
   result.notes.forEach(logInfo);
   if (!changes.apply(confirm: confirm)) return true;
 
-  _warnMissingDependencies(project);
+  warnMissingModelDependencies(project);
   if (runBuildRunner != null) return runBuildRunner();
   logInfo('请执行以下命令生成 *.g.dart：');
   logInfo('  ${project.exists('.fvmrc') ? 'fvm ' : ''}'
@@ -105,47 +93,8 @@ Future<bool> runGenerateModel(
   return true;
 }
 
-Uri _parseUrl(String value) {
-  final url = Uri.tryParse(value);
-  if (url == null || !(url.isScheme('http') || url.isScheme('https')) || url.host.isEmpty) {
-    throw const FormatException('from 后面需要 http 或 https 网址');
-  }
-  return url;
-}
-
-/// 没写模型名时，取 JSON 文件名或网址最后一段。
-String _defaultName(String? file, Uri? url) {
-  final last = file ?? url!.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
-  final name = snakeCase(p.basenameWithoutExtension(last));
-  if (!name.startsWith(RegExp('[a-z]'))) {
-    throw const FormatException('无法从文件名或网址得到模型名，请用 model:<名称> 指定');
-  }
-  return name;
-}
-
-String _readFile(String path) {
-  final file = File(path);
-  if (!file.existsSync()) throw BlocCliException('找不到 JSON 文件: $path');
-  try {
-    return file.readAsStringSync();
-  } on FileSystemException catch (e) {
-    throw BlocCliException('无法读取 $path: ${e.message}');
-  }
-}
-
-/// 解析 JSON；错误信息只包含来源 [label] 和位置，不包含内容。
-Object? _decode(String text, String label) {
-  try {
-    return jsonDecode(text);
-  } on FormatException catch (e) {
-    final before = text.substring(0, e.offset ?? text.length).split('\n');
-    throw BlocCliException(
-        '$label 不是合法的 JSON（第 ${before.length} 行第 ${before.last.length + 1} 列）');
-  }
-}
-
 /// `lib/models/` 下已声明的类型，不含生成文件；[module]、[name] 为要生成的模型。
-Map<String, ExistingClass> _existingClasses(BlocProject project, String module, String name) {
+Map<String, ExistingClass> _existingClasses(FlutterProject project, String module, String name) {
   final root = Directory(project.file(_modelsDir).path);
   if (!root.existsSync()) return const {};
   final paths = [
@@ -240,63 +189,3 @@ class MillisTimestampConverter implements JsonConverter<DateTime?, Object?> {
   int? toJson(DateTime? object) => object?.millisecondsSinceEpoch;
 }
 ''';
-
-void _warnMissingDependencies(BlocProject project) {
-  final missing = [
-    if (!project.hasDependency('json_annotation')) 'flutter pub add json_annotation',
-    if (!project.hasDependency('json_serializable') || !project.hasDependency('build_runner'))
-      'flutter pub add --dev build_runner json_serializable',
-  ];
-  if (missing.isEmpty) return;
-  logWarning('⚠️ 项目缺少模型所需的依赖，请先执行：');
-  for (final command in missing) {
-    logWarning('  $command');
-  }
-}
-
-/// 示例 JSON 的大小上限。
-const _maxBytes = 5 * 1024 * 1024;
-
-const _timeout = Duration(seconds: 30);
-
-/// GET [url] 的内容；非 200、超时或过大时抛出 [BlocCliException]。
-Future<String> fetchJson(Uri url) async {
-  final client = HttpClient()..connectionTimeout = _timeout;
-  Future<String> get() async {
-    final request = await client.getUrl(url);
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    final response = await request.close();
-    if (response.statusCode != HttpStatus.ok) {
-      throw BlocCliException('请求失败: HTTP ${response.statusCode}');
-    }
-    final bytes = BytesBuilder(copy: false);
-    await for (final chunk in response) {
-      bytes.add(chunk);
-      if (bytes.length > _maxBytes) throw const BlocCliException('响应超过 5 MB，请换成较小的示例');
-    }
-    return utf8.decode(bytes.takeBytes(), allowMalformed: true);
-  }
-
-  try {
-    return await get().timeout(_timeout);
-  } on TimeoutException {
-    throw BlocCliException('请求超时（${_timeout.inSeconds} 秒）');
-  } on IOException catch (e) {
-    throw BlocCliException('请求失败: ${_reason(e)}');
-  } on ArgumentError {
-    // 端口超出范围、重定向到非 http 网址等；原始信息含完整网址
-    throw const BlocCliException('请求失败: 网址或重定向的地址无效');
-  } on FormatException {
-    throw const BlocCliException('请求失败: 网址或重定向的地址无效');
-  } finally {
-    client.close(force: true);
-  }
-}
-
-/// 异常的 toString 会带上完整网址（可能含 token），只取说明部分。
-String _reason(IOException e) => switch (e) {
-      SocketException(:final message) => message,
-      TlsException(:final message) => message,
-      HttpException(:final message) => message,
-      _ => '网络错误',
-    };

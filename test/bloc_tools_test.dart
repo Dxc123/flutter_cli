@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cli/cli_bloc/bloc_project.dart';
-import 'package:cli/cli_bloc/command_args.dart';
-import 'package:cli/cli_bloc/generate_locales.dart';
-import 'package:cli/cli_bloc/packages.dart';
-import 'package:cli/cli_bloc/sort_imports.dart';
+import 'package:cli/cli_codegen/flutter_project.dart';
+import 'package:cli/cli_codegen/command_args.dart';
+import 'package:cli/cli_codegen/generate_locales.dart';
+import 'package:cli/cli_codegen/packages.dart';
+import 'package:cli/cli_codegen/sort_imports.dart';
 import 'package:cli/cli_create_project/create_project.dart';
+import 'package:cli/cli_create_project/project_type.dart';
 import 'package:cli/cli_create_project/templates.g.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -25,15 +26,15 @@ void main() {
     ..writeAsStringSync(content);
 
   Matcher throwsCli(String text) =>
-      throwsA(isA<BlocCliException>().having((e) => e.message, 'message', contains(text)));
+      throwsA(isA<CliException>().having((e) => e.message, 'message', contains(text)));
   bool noConfirm(String message) => fail('should not ask: $message');
 
   group('generate locales', () {
-    late BlocProject project;
+    late FlutterProject project;
 
     setUp(() {
       write('pubspec.yaml', 'name: shop\ndependencies:\n  flutter_bloc: any\n');
-      project = BlocProject.require(temp);
+      project = FlutterProject.require(temp, {ProjectType.bloc});
     });
 
     void json(String name, Object content) => write('assets/locales/$name', jsonEncode(content));

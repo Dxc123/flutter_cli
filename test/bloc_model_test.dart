@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cli/cli_bloc/bloc_project.dart';
-import 'package:cli/cli_bloc/command_args.dart';
+import 'package:cli/cli_codegen/flutter_project.dart';
+import 'package:cli/cli_codegen/command_args.dart';
 import 'package:cli/cli_bloc/generate_model.dart';
-import 'package:cli/cli_bloc/json_model.dart';
+import 'package:cli/cli_codegen/json_model.dart';
+import 'package:cli/cli_codegen/json_source.dart';
+import 'package:cli/cli_create_project/project_type.dart';
 import 'package:cli/cli_create_project/templates.g.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -544,7 +546,7 @@ class CreateOrderRequestItem {
       expect(request.files.first.source, contains('final LoginRequestDevice device;'));
 
       expect(() => run({'a': 1}, name: 'user', existing: existing),
-          throwsA(isA<BlocCliException>()));
+          throwsA(isA<CliException>()));
     });
   });
 
@@ -607,7 +609,7 @@ class CreateOrderRequestItem {
         {'code': 0, 'msg': '', 'data': null},
         {'list': <Object?>[], 'total': 0},
       ]) {
-        expect(() => run(json), throwsA(isA<BlocCliException>()), reason: '$json');
+        expect(() => run(json), throwsA(isA<CliException>()), reason: '$json');
       }
     });
   });
@@ -642,7 +644,7 @@ class CreateOrderRequestItem {
     for (final url in ['$base/missing?token=SECRET', '$base/ftp', 'http://127.0.0.1:99999999/a']) {
       await expectLater(
           fetchJson(Uri.parse(url)),
-          throwsA(isA<BlocCliException>().having((e) => e.message, 'message',
+          throwsA(isA<CliException>().having((e) => e.message, 'message',
               allOf(startsWith('请求失败'), isNot(contains('SECRET'))))),
           reason: url);
     }
@@ -688,7 +690,7 @@ class CreateOrderRequestItem {
     }) =>
         runZoned(
           () => runGenerateModel(
-            BlocProject.require(temp),
+            FlutterProject.require(temp, {ProjectType.bloc}),
             CommandArgs.parse(command.split(' ')),
             confirm: confirm ?? (_) => fail('unexpected confirmation'),
             fetch: fetch ?? (_) => fail('unexpected request'),
@@ -786,7 +788,7 @@ export 'converters/string_converter.dart';
       // 根模型与其他模块的类重名
       final before = snapshot();
       await expectLater(generateModel('model:user on account with ${file('a.json').path}'),
-          throwsA(isA<BlocCliException>()));
+          throwsA(isA<CliException>()));
       expect(snapshot(), before);
     });
 
@@ -869,7 +871,7 @@ export 'converters/string_converter.dart';
         final before = snapshot();
         await expectLater(
             generateModel(command, confirm: (_) => true),
-            throwsA(isA<BlocCliException>()
+            throwsA(isA<CliException>()
                 .having((e) => e.message, 'message', contains('$order 中还有 $name，'))));
         expect(snapshot(), before);
       }
@@ -926,7 +928,7 @@ export 'converters/string_converter.dart';
       write('a.json', '{"created_at": 1700000000}');
       final before = snapshot();
       await expectLater(generateModel('model:a with ${file('a.json').path}'),
-          throwsA(isA<BlocCliException>().having((e) => e.message, 'message', contains(path))));
+          throwsA(isA<CliException>().having((e) => e.message, 'message', contains(path))));
       expect(snapshot(), before);
     });
 
@@ -951,7 +953,7 @@ export 'converters/string_converter.dart';
       try {
         await generateModel('model:a from https://example.com/a?token=abc',
             fetch: (_) async => '{\n  "phone": 13800000000 x\n}');
-      } on BlocCliException catch (e) {
+      } on CliException catch (e) {
         error = e;
       }
       expect('$error', 'https://example.com/a 不是合法的 JSON（第 2 行第 24 列）');
@@ -976,7 +978,7 @@ export 'converters/string_converter.dart';
         await expectLater(generateModel(command), throwsFormatException, reason: command);
       }
       await expectLater(generateModel('model:a with ${file('missing.json').path}'),
-          throwsA(isA<BlocCliException>()));
+          throwsA(isA<CliException>()));
     });
   });
 }

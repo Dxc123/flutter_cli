@@ -1,0 +1,4 @@
+/// {{name}} 相关接口路径
+class {{Name}}Api {
+  {{Name}}Api._();
+}

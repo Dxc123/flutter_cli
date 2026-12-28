@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cli/cli_create_project/template_renderer.dart';
 import 'package:cli/cli_create_project/templates.g.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -42,6 +43,13 @@ void main() {
     }
   }
 
+  void writeRiverpodProject() {
+    renderTemplates(projectTemplates['riverpod']!, projectName: 'shop', db: false).forEach(write);
+    write('pubspec.yaml',
+        'name: shop\ndependencies:\n  flutter_riverpod: ^2.6.1\n  go_router: any\n'
+            '  json_annotation: any\n');
+  }
+
   Map<String, String> snapshot() => {
         for (final f in temp.listSync(recursive: true).whereType<File>())
           p.relative(f.path, from: temp.path): f.readAsStringSync(),
@@ -81,13 +89,74 @@ void main() {
     expect(file('modules/home/views/home_view.dart').existsSync(), isTrue);
     expect(Directory(file('lib').path).existsSync(), isFalse);
 
-    // 其余命令只支持 Bloc 项目
+    // 其余命令只支持 Bloc 和 Riverpod 项目
     final before = snapshot();
-    for (final command in ['create cubit:home', 'create page:home on user', 'generate locales']) {
+    for (final command in ['create cubit:home', 'create page:home on user', 'generate locales', 'generate request with a.json']) {
       (code, output) = await run(command);
       expect(code, 1, reason: '$command\n$output');
     }
     expect(snapshot(), before);
+  });
+
+  test('create and generate in a Riverpod project', () async {
+    writeRiverpodProject();
+    var (code, output) = await run('create page:order --no-build');
+    expect(code, 0, reason: output);
+    expect(output, contains('flutter gen-l10n'));
+    expect(file('lib/features/order/providers/order_provider.dart').existsSync(), isTrue);
+    expect(Directory(file('modules').path).existsSync(), isFalse);
+
+    for (final (command, path) in [
+      ('create --page order_detail on order --param order_id --no-build',
+          'lib/features/order/pages/order_detail_page.dart'),
+      ('create page:order_create on order --sync --no-build',
+          'lib/features/order/providers/order_create_provider.dart'),
+      ('create page:about --no-provider --no-build', 'lib/features/about/pages/about_page.dart'),
+      ('create provider:cart --global', 'lib/features/cart/providers/cart_provider.dart'),
+      ('create datasource:draft on order --local',
+          'lib/features/order/providers/datasources/draft_local_data_source.dart'),
+      ('create repository:order', 'lib/features/order/providers/repositories/order_repository.dart'),
+      ('create widget:order_card on order', 'lib/features/order/widgets/order_card.dart'),
+      ('create api:pay', 'lib/core/api/pay_api.dart'),
+      ('create page:home -t getx', 'modules/home/views/home_view.dart'),
+    ]) {
+      (code, output) = await run(command);
+      expect(code, 0, reason: '$command\n$output');
+      expect(file(path).existsSync(), isTrue, reason: command);
+    }
+
+    write('member.json', '{"id": 1, "name": "a"}');
+    (code, output) = await run('generate model with member.json --no-build');
+    expect(code, 0, reason: output);
+    expect(file('lib/core/models/member_models.dart').existsSync(), isTrue);
+    (code, output) = await run('generate request with member.json --no-build');
+    expect(code, 0, reason: output);
+    expect(file('lib/core/models/api_request_models.dart').readAsStringSync(),
+        contains('class ApiRequestIdNameModel'));
+
+    // 只属于其他类型或其他命令的选项和 kind
+    final before = snapshot();
+    for (final command in [
+      'create cubit:order',
+      'create page:cart --bloc',
+      'create page:cart --global',
+      'create widget:cart --param id',
+      'create page:cart --org com.x',
+      'generate request:order with member.json',
+      'generate locales --no-entity',
+    ]) {
+      (code, output) = await run(command);
+      expect(code, 64, reason: '$command\n$output');
+    }
+    expect(snapshot(), before);
+  });
+
+  test('a step that cannot run keeps the files and reports the command', () async {
+    writeRiverpodProject();
+    final (code, output) = await run('create page:order --flutter ${p.join(temp.path, 'missing')}');
+    expect(code, 1, reason: output);
+    expect(output, contains('flutter gen-l10n'));
+    expect(file('lib/features/order/pages/order_page.dart').existsSync(), isTrue);
   });
 
   test('an unreadable pubspec.yaml does not break GetX pages', () async {
@@ -136,7 +205,10 @@ void main() {
     for (final command in [
       'create page:Order',
       'create page:order --org com.x',
-      'create page:order -t riverpod',
+      'create page:order --param id',
+      'create page:order --no-build',
+      'create datasource:order',
+      'generate model:order with a.json --no-entity',
       'create common --bloc',
       'generate',
       'generate model:order',
@@ -150,6 +222,15 @@ void main() {
       final (code, output) = await run(command);
       expect(code, 64, reason: '$command\n$output');
     }
+    expect(snapshot(), before);
+  });
+
+  test('-t riverpod needs a project with the Riverpod layout', () async {
+    writeBlocProject();
+    final before = snapshot();
+    final (code, output) = await run('create page:order -t riverpod');
+    expect(code, 1, reason: output);
+    expect(output, isNot(contains('#0')));
     expect(snapshot(), before);
   });
 

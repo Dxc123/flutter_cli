@@ -1,15 +1,17 @@
 import 'dart:io';
 
-import 'package:cli/cli_bloc/bloc_project.dart';
-import 'package:cli/cli_bloc/change_set.dart';
-import 'package:cli/cli_bloc/command_args.dart';
-import 'package:cli/cli_bloc/library_names.dart';
-import 'package:cli/cli_bloc/source_editor.dart';
+import 'package:cli/cli_codegen/flutter_project.dart';
+import 'package:cli/cli_codegen/change_set.dart';
+import 'package:cli/cli_codegen/command_args.dart';
+import 'package:cli/cli_codegen/feature_support.dart';
+import 'package:cli/cli_codegen/library_names.dart';
+import 'package:cli/cli_codegen/source_editor.dart';
+import 'package:cli/cli_create_project/project_type.dart';
 import 'package:cli/cli_create_project/templates.g.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-/// Bloc 命令共用的底座：项目识别、参数解析、源码编辑和文件写入。
+/// Bloc 和 Riverpod 命令共用的底座：项目识别、参数解析、源码编辑和文件写入。
 void main() {
   final bloc = projectTemplates['bloc']!;
 
@@ -161,6 +163,60 @@ class A {
       }
     });
 
+    test('futureMethods lists the public async methods with their full parameters', () {
+      const source = '''
+class OrderRemoteDataSource {
+  OrderRemoteDataSource(this._client);
+  final ApiClient _client;
+  static Future<void> warmUp() async {}
+  /// Future<int> old() async => 1;
+  Future<List<Order>> fetchList({required int page, String sort = 'desc'}) async {
+    return [];
+  }
+  Future<void> export({
+    String separator = ', "  "', // 分隔符
+
+    /* 从 1 开始 */ int page = 1,
+  }) async {}
+  Future<Order> _parse(Object raw) async => throw 0;
+  Future<T> send<T>(T value) async => value;
+  Stream<int> watch() => const Stream.empty();
+  @override
+  Future<void> clear() => Future.value();
+}
+''';
+      expect(futureMethods(source, 'OrderRemoteDataSource'), {
+        'fetchList':
+            "Future<List<Order>> fetchList({required int page, String sort = 'desc'})",
+        'export': """Future<void> export({ String separator = ', "  "', int page = 1, })""",
+        'clear': 'Future<void> clear()',
+      });
+    });
+
+    test('constructorParameters needs a const constructor with named parameters only', () {
+      Map<String, bool>? parameters(String constructor) =>
+          constructorParameters('class AppErrorView extends A {\n  $constructor\n}\n', 'AppErrorView');
+      expect(parameters('const AppErrorView({super.key, required this.error, this.message});'),
+          {'key': false, 'error': true, 'message': false});
+      expect(parameters('const AppErrorView();'), isEmpty);
+      expect(parameters('AppErrorView({super.key});'), isNull);
+      expect(parameters('const AppErrorView(this.error, {super.key});'), isNull);
+      expect(parameters('const AppErrorView.small({super.key});'), isNull);
+    });
+
+    test('stringConstants reads compound declarations but not comments', () {
+      const source = '''
+abstract final class RouteNames {
+  static const home = 'home', homePath = '/home';
+  static const String me = "me";
+  // static const old = 'old';
+  static const count = 3;
+}
+const outside = 'x';
+''';
+      expect(stringConstants(source, 'RouteNames'), {'home': 'home', 'homePath': '/home', 'me': 'me'});
+    });
+
     test('appendToClass appends before the closing brace', () {
       expect(appendToClass(routes, 'Routes', "  static const a = '/a';"),
           endsWith("\$id';\n  static const a = '/a';\n}\n"));
@@ -189,6 +245,15 @@ class A {
           '    GoRoute(routes: [a]), // tail ]\n    B(),\n  ],\n);\n');
       expect(appendGoRoute('final r = GoRouter(routes: []);', 'B()'),
           'final r = GoRouter(routes: [\n  B(),\n]);');
+    });
+
+    test('follows a list variable in the same file', () {
+      const router = 'final appRoutes = <RouteBase>[\n  GoRoute(path: a),\n];\n\n'
+          'final router = GoRouter(routes: appRoutes);\n';
+      expect(appendGoRoute(router, '...orderRoutes'),
+          router.replaceFirst('GoRoute(path: a),\n', 'GoRoute(path: a),\n  ...orderRoutes,\n'));
+      expect(appendToListVariable('List<int> get a => [];\n', 'a', 'x'), contains('x'));
+      expect(appendToListVariable(router, 'missing', 'x'), isNull);
     });
 
     test('returns null when there is no single inline route table', () {
@@ -355,6 +420,14 @@ class A {
     expect(addExport('', 'a/a.dart', section: 'a'), "// a\nexport 'a/a.dart';\n");
   });
 
+  test('addSortedExport keeps the order and skips existing exports', () {
+    const index = "library;\n\nexport 'auth_api.dart';\nexport 'user_api.dart';\n";
+    expect(addSortedExport(index, 'order_api.dart'),
+        "library;\n\nexport 'auth_api.dart';\nexport 'order_api.dart';\nexport 'user_api.dart';\n");
+    expect(addSortedExport(index, 'user_api.dart'), index);
+    expect(addSortedExport('library;\n', 'a.dart'), contains("export 'a.dart';\n"));
+  });
+
   test('libraryNames contains framework, package and SDK types, but no common business names', () {
     expect(
         libraryNames,
@@ -381,24 +454,37 @@ class A {
       ..createSync(recursive: true)
       ..writeAsStringSync(content);
 
-    BlocProject project() {
+    FlutterProject project() {
       write('pubspec.yaml', 'name: shop\ndependencies:\n  flutter_bloc: any\n');
-      return BlocProject.require(temp);
+      return FlutterProject.require(temp, {ProjectType.bloc});
     }
 
-    test('BlocProject.find recognises Bloc projects from a sub directory', () {
-      expect(BlocProject.find(temp), isNull);
+    test('FlutterProject.find recognises Bloc projects from a sub directory', () {
+      expect(FlutterProject.find(temp), isNull);
       project();
       final sub = Directory(p.join(temp.path, 'lib', 'x'))..createSync(recursive: true);
-      final found = BlocProject.find(sub)!;
+      final found = FlutterProject.find(sub)!;
       expect(found.packageName, 'shop');
+      expect(found.type, ProjectType.bloc);
       expect(p.equals(found.root.path, temp.path), isTrue);
       expect(found.packageUri('lib/api/a.dart'), 'package:shop/api/a.dart');
 
       write('pubspec.yaml', 'name: shop\ndependencies:\n  flutter_bloc: any\n  get: any\n');
-      expect(BlocProject.find(temp), isNull);
-      expect(BlocProject.find(temp, force: true), isNotNull);
-      expect(() => BlocProject.require(temp), throwsA(isA<BlocCliException>()));
+      expect(FlutterProject.find(temp)!.type, ProjectType.getx);
+      expect(() => FlutterProject.require(temp, {ProjectType.bloc}), throwsA(isA<CliException>()));
+    });
+
+    test('FlutterProject.type follows the dependencies', () {
+      for (final (dependency, type) in [
+        ('get', ProjectType.getx),
+        ('flutter_bloc', ProjectType.bloc),
+        ('flutter_riverpod', ProjectType.riverpod),
+        ('hooks_riverpod', ProjectType.riverpod),
+        ('dio', null),
+      ]) {
+        write('pubspec.yaml', 'name: shop\ndependencies:\n  $dependency: any\n');
+        expect(FlutterProject.find(temp)!.type, type, reason: dependency);
+      }
     });
 
     test('ChangeSet asks before overwriting and writes nothing when refused', () {
@@ -436,7 +522,7 @@ class A {
         ..create('lib/n.dart', 'n')
         ..create('lib/x/y/n.dart', 'n')
         ..create('lib/blocked/b.dart', 'b');
-      expect(() => changes.apply(confirm: (_) => true), throwsA(isA<BlocCliException>()));
+      expect(() => changes.apply(confirm: (_) => true), throwsA(isA<CliException>()));
       expect(read('lib/a.dart'), 'old');
       expect(File(p.join(temp.path, 'lib/n.dart')).existsSync(), isFalse);
       expect(Directory(p.join(temp.path, 'lib/x')).existsSync(), isFalse);
@@ -453,7 +539,7 @@ class A {
       expect(
           () => changes.apply(confirm: (_) => true),
           throwsA(
-              isA<BlocCliException>().having((e) => e.message, 'message', startsWith('写入失败，已还原'))));
+              isA<CliException>().having((e) => e.message, 'message', startsWith('写入失败，已还原'))));
       expect(read('lib/a.dart'), 'old');
     }, skip: Platform.isWindows ? 'chmod is not available on Windows' : null);
   });

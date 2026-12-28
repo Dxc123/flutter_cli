@@ -1,0 +1,16 @@
+{{imports}}
+
+/// 页面状态：不可变，配 copyWith
+class {{Name}}State {
+  const {{Name}}State({this.submitting = false, this.error});
+
+  final bool submitting;
+
+  /// 最近一次提交失败的原因，再次提交时清除
+  final {{errorType}}? error;
+
+  {{Name}}State copyWith({bool? submitting, {{errorType}}? Function()? error}) => {{Name}}State(
+        submitting: submitting ?? this.submitting,
+        error: error == null ? this.error : error(),
+      );
+}

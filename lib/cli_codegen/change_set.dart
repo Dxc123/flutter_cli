@@ -2,7 +2,7 @@ import 'dart:io';
 
 import '../utils/cli_confirm.dart';
 import '../utils/cli_log_until.dart';
-import 'bloc_project.dart';
+import 'flutter_project.dart';
 
 /// 一次命令要做的全部文件改动：先在内存里算好，再一起写入，避免中途失败留下半成品。
 ///
@@ -10,16 +10,21 @@ import 'bloc_project.dart';
 class ChangeSet {
   ChangeSet(this.project);
 
-  final BlocProject project;
+  final FlutterProject project;
 
   final _contents = <String, String>{};
   final _manualSteps = <String>[];
+
+  final _notes = <String>[];
 
   /// 需要用户确认才能覆盖的已有文件。
   final _overwrites = <String>{};
 
   /// 需要用户手动完成的步骤（自动修改找不到插入位置时）。
   List<String> get manualSteps => List.unmodifiable(_manualSteps);
+
+  /// 写入后显示的提示；用户取消或命令出错时不显示。
+  void note(String message) => _notes.add(message);
 
   /// 将要写入的文件：相对路径 → 内容。
   Map<String, String> get contents => Map.unmodifiable(_contents);
@@ -51,12 +56,12 @@ class ChangeSet {
   }
 
   /// 写入全部改动。用户拒绝覆盖时不写入任何文件并返回 false；
-  /// 写入失败时还原已写的文件并抛出 [BlocCliException]。
+  /// 写入失败时还原已写的文件并抛出 [CliException]。
   bool apply({Confirm confirm = askUser}) {
     for (final path in _contents.keys) {
       final type = FileSystemEntity.typeSync(project.file(path).path);
       if (type != FileSystemEntityType.file && type != FileSystemEntityType.notFound) {
-        throw BlocCliException('目标路径已存在且不是文件: $path，未写入任何文件');
+        throw CliException('目标路径已存在且不是文件: $path，未写入任何文件');
       }
     }
     if (_overwrites.isNotEmpty) {
@@ -87,7 +92,7 @@ class ChangeSet {
       }
     } on FileSystemException catch (e) {
       final failed = _restore(originals, createdDirs);
-      throw BlocCliException([
+      throw CliException([
         '写入失败，${failed.isEmpty ? '已还原' : '且以下文件未能还原'}: ${e.path} → ${e.message}',
         for (final path in failed) '  - $path',
       ].join('\n'));
@@ -99,6 +104,7 @@ class ChangeSet {
     for (final step in _manualSteps) {
       logWarning('⚠️ 无法自动修改，请手动处理 $step');
     }
+    _notes.forEach(logInfo);
     return true;
   }
 

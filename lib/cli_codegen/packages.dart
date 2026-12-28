@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import '../cli_create_project/create_project.dart';
 import '../utils/cli_log_until.dart';
 import '../utils/cli_project_files.dart';
-import 'bloc_project.dart';
+import 'flutter_project.dart';
 
 final _packageName = RegExp(r'^[a-z_][a-z0-9_]*$');
 
@@ -15,7 +15,7 @@ final _version = RegExp(r'^(any|[<>=^]*\d[\w.+<>= -]*)$');
 /// `cli install <包名>[:<版本>] ...`：用一次 `flutter pub add` 添加全部依赖。
 ///
 /// 只写版本号（如 `path:1.6.4`）表示固定该版本，与 get_cli 一致。任何 Flutter 项目都可使用。
-/// 参数不合法时抛出 [FormatException]，不在项目内时抛出 [BlocCliException]。
+/// 参数不合法时抛出 [FormatException]，不在项目内时抛出 [CliException]。
 Future<bool> installPackages(
   List<String> packages, {
   required bool dev,
@@ -66,7 +66,7 @@ Future<bool> _pub(
 }) async {
   final root = findProjectRoot(Directory(workingDirectory));
   if (!File(p.join(root.path, 'pubspec.yaml')).existsSync()) {
-    throw const BlocCliException('当前目录不在 Flutter 项目中（找不到 pubspec.yaml）');
+    throw const CliException('当前目录不在 Flutter 项目中（找不到 pubspec.yaml）');
   }
   final line = [...command.flutter, 'pub', ...arguments];
   logInfo('$title: ${line.join(' ')}');

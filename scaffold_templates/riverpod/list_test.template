@@ -1,0 +1,68 @@
+{{imports}}
+
+void main() {
+  late _Fake{{Source}} source;
+  late ProviderContainer container;
+
+  setUp(() async {
+    source = _Fake{{Source}}();
+    container = ProviderContainer(
+      overrides: [
+        {{source}}.overrideWithValue(source),
+{{sessionOverride}}
+      ],
+    );
+    addTearDown(container.dispose);
+{{sessionReady}}
+    // 保持监听，避免 autoDispose 在测试过程中销毁状态
+    container.listen({{target}}, (previous, next) {});
+    await container.read({{target}}.future);
+  });
+
+  {{Name}}State state() => container.read({{target}}).requireValue;
+
+  test('加载第一页', () {
+    expect(state().items, hasLength(1));
+    expect(source.requestedPages, [1]);
+  });
+
+  test('loadMore 追加下一页，直到没有更多', () async {
+    final notifier = container.read({{target}}.notifier);
+    await notifier.loadMore();
+    expect(state().items, hasLength(2));
+    expect(state().hasMore, isTrue);
+
+    await notifier.loadMore();
+    expect(state().hasMore, isFalse);
+    await notifier.loadMore();
+    expect(source.requestedPages, [1, 2, 3]);
+  });
+
+  test('loadMore 失败时保留已有数据，可以重试', () async {
+    final notifier = container.read({{target}}.notifier);
+    source.error = Exception('network');
+    await notifier.loadMore();
+    expect(state().items, hasLength(1));
+    expect(state().loadingMore, isFalse);
+    expect(state().loadMoreError, source.error);
+
+    source.error = null;
+    await notifier.loadMore();
+    expect(state().items, hasLength(2));
+    expect(state().loadMoreError, isNull);
+  });
+}
+
+/// 前两页各有一条数据
+class _Fake{{Source}} extends Fake implements {{Source}} {
+  final requestedPages = <int>[];
+  Object? error;
+
+  @override
+  {{signature}} async {
+    requestedPages.add(page);
+    if (error != null) throw error!;
+    return page <= 2 ? [{{item}}] : [];
+  }
+}
+{{fakeClasses}}

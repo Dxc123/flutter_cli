@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import '../cli_bloc/bloc_project.dart';
-import '../cli_bloc/change_set.dart';
+import '../cli_codegen/change_set.dart';
+import '../cli_codegen/flutter_project.dart';
 import '../utils/cli_confirm.dart';
 import '../utils/cli_log_until.dart';
 import 'create_project.dart';
@@ -32,7 +32,7 @@ const _baseDevDependencies = {'flutter_test': _flutterSdk, 'flutter_lints': '^6.
 /// 把 [directory]（默认当前目录）中已有的 Flutter 项目改造成 [type] 对应的规范结构。
 ///
 /// 只新增缺少的文件和依赖；与模板不同的已有文件统一确认一次，拒绝时不做任何修改。
-/// 成功或用户取消时返回 true；目录或项目不符合要求时抛出 [BlocCliException]。
+/// 成功或用户取消时返回 true；目录或项目不符合要求时抛出 [CliException]。
 Future<bool> initProject({
   required ProjectType type,
   Directory? directory,
@@ -117,18 +117,18 @@ Future<bool> initProject({
 }
 
 /// [directory] 必须就是 Flutter 项目的根目录（不向上查找），且没有使用其他类型的状态管理。
-BlocProject _requireFlutterRoot(Directory directory, ProjectType type) {
+FlutterProject _requireFlutterRoot(Directory directory, ProjectType type) {
   final hasPubspec = File(p.join(directory.path, 'pubspec.yaml')).existsSync();
-  final project = hasPubspec ? BlocProject.find(directory, force: true) : null;
+  final project = hasPubspec ? FlutterProject.find(directory) : null;
   if (project == null || !_usesFlutterSdk(project)) {
-    throw BlocCliException('不是 Flutter 项目的根目录（需要有依赖 flutter SDK 的 pubspec.yaml）: ${directory.path}\n'
+    throw CliException('不是 Flutter 项目的根目录（需要有依赖 flutter SDK 的 pubspec.yaml）: ${directory.path}\n'
         '已有项目请在根目录执行；新项目请用 cli create project:<名称> -t ${type.name}');
   }
   for (final MapEntry(key: other, value: packages) in _statePackages.entries) {
     if (other == type) continue;
     final used = packages.where(project.hasDependency);
     if (used.isEmpty) continue;
-    throw BlocCliException('项目已使用 ${used.join('、')}（${other.label}），不能按 ${type.label} 规范初始化。'
+    throw CliException('项目已使用 ${used.join('、')}（${other.label}），不能按 ${type.label} 规范初始化。'
         '请改用 -t ${other.name}，或先从 pubspec.yaml 移除该依赖');
   }
   _requireDartSdk(project);
@@ -136,7 +136,7 @@ BlocProject _requireFlutterRoot(Directory directory, ProjectType type) {
 }
 
 /// json_serializable 生成的代码使用 null-aware elements，语言版本低于 3.8 时无法编译。
-void _requireDartSdk(BlocProject project) {
+void _requireDartSdk(FlutterProject project) {
   final environment = _pubspec(project)['environment'];
   final constraint = environment is Map ? environment['sdk'] : null;
   final lower = RegExp(r'(?:\^|>=?|^)\s*(\d+)\.(\d+)').firstMatch('$constraint');
@@ -144,13 +144,13 @@ void _requireDartSdk(BlocProject project) {
     final major = int.parse(lower[1]!), minor = int.parse(lower[2]!);
     if (major > 3 || major == 3 && minor >= 8) return;
   }
-  throw BlocCliException('生成的代码需要 Dart 3.8 以上，而 pubspec.yaml 的 environment.sdk 为 '
+  throw CliException('生成的代码需要 Dart 3.8 以上，而 pubspec.yaml 的 environment.sdk 为 '
       '${constraint ?? '空'}。请改为 ^3.8.0 或更高（对应 Flutter 3.32 以上）后重试');
 }
 
-Map _pubspec(BlocProject project) => loadYaml(project.read('pubspec.yaml')!) as Map;
+Map _pubspec(FlutterProject project) => loadYaml(project.read('pubspec.yaml')!) as Map;
 
-bool _usesFlutterSdk(BlocProject project) {
+bool _usesFlutterSdk(FlutterProject project) {
   final pubspec = _pubspec(project);
   return [
     for (final section in ['dependencies', 'dev_dependencies'])
@@ -159,7 +159,7 @@ bool _usesFlutterSdk(BlocProject project) {
 }
 
 /// [names] 中只写在 dev_dependencies 里的包。
-List<String> _onlyDevDependencies(BlocProject project, Iterable<String> names) {
+List<String> _onlyDevDependencies(FlutterProject project, Iterable<String> names) {
   final pubspec = _pubspec(project);
   final dependencies = pubspec['dependencies'], dev = pubspec['dev_dependencies'];
   return [
@@ -170,7 +170,7 @@ List<String> _onlyDevDependencies(BlocProject project, Iterable<String> names) {
 }
 
 /// 项目中已有、且版本约束与 [wanted] 不同的依赖，用于提醒用户。
-List<String> _differentConstraints(BlocProject project, Map<String, Object> wanted) {
+List<String> _differentConstraints(FlutterProject project, Map<String, Object> wanted) {
   final pubspec = _pubspec(project);
   final current = {
     for (final section in ['dev_dependencies', 'dependencies'])
@@ -184,7 +184,7 @@ List<String> _differentConstraints(BlocProject project, Map<String, Object> want
 }
 
 /// 文件是否仍是 `flutter create` 生成的内容，没有用户添加或改写的行（包括注释）。
-bool _isUntouchedSample(BlocProject project, String path, String source) {
+bool _isUntouchedSample(FlutterProject project, String path, String source) {
   final known = sampleLines[path];
   if (known == null) return false;
   if (path == 'analysis_options.yaml') {

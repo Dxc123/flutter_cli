@@ -1,0 +1,22 @@
+{{imports}}
+
+/// 参数为 {{param}}
+{{declaration}}
+
+class {{Name}}Notifier extends {{base}}<{{Name}}State, String> {
+  @override
+  Future<{{Name}}State> build(String arg) async {
+{{session}}
+    final data = await ref.watch({{source}}).{{fetch}}(arg);
+    return {{Name}}State(data: data);
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    try {
+      await future;
+    } catch (_) {
+      // 失败时 state 为 AsyncError，由页面展示
+    }
+  }
+}

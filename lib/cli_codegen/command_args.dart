@@ -1,4 +1,4 @@
-import 'bloc_project.dart';
+import 'flutter_project.dart';
 
 /// get_cli 风格的参数：`<kind>[:<name>] [on <模块>] [with <文件>] [from <网址>]`。
 class CommandArgs {

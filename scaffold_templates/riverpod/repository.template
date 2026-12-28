@@ -1,0 +1,10 @@
+{{imports}}
+
+/// {{name}} 的数据入口：组合多个数据源、切换实现或在测试中替换时使用
+abstract interface class {{Name}}Repository {}
+
+class Api{{Name}}Repository implements {{Name}}Repository {
+  Api{{Name}}Repository(this._remote);
+
+  final {{Name}}RemoteDataSource _remote;
+}

@@ -217,6 +217,18 @@ bool classHasMember(String source, String className, String member) =>
 /// 类 [className] 中成员 [member] 的声明，不含注释、初始值和函数体，连续空白合并为一个空格，
 /// 如 `static const home`、`Future<void> load({int page})`。没有该成员时返回 null。
 String? memberDeclaration(String source, String className, String member) {
+  final range = _memberRange(source, className, member);
+  return range == null
+      ? null
+      : _withoutBody(
+          maskSource(source).substring(range.$1, range.$2).replaceAll(RegExp(r'\s+'), ' '));
+}
+
+/// 声明 [code] 去掉末尾的 async。
+String _withoutBody(String code) => code.replaceFirst(RegExp(r' async\*? ?$'), '').trim();
+
+/// [memberDeclaration] 在源码中的范围 (开始, 结束)，开始位置可能包含上方的注释。
+(int, int)? _memberRange(String source, String className, String member) {
   final body = classBody(source, className);
   if (body == null) return null;
   final masked = maskSource(source);
@@ -253,14 +265,95 @@ String? memberDeclaration(String source, String className, String member) {
       while (end < body.$2 && !'=;{'.contains(masked[end])) {
         end = isOpen(masked[end]) ? (matchBracket(masked, end) ?? body.$2) + 1 : end + 1;
       }
-      return masked
-          .substring(start, end)
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .replaceFirst(RegExp(r' async\*? ?$'), '')
-          .trim();
+      return (start, end);
     }
   }
   return null;
+}
+
+/// 字符串，或连续的空白和注释。
+final _stringOrBlank = RegExp(
+    r'''('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|(?:\s|//[^\n]*|/\*[\s\S]*?\*/)+''');
+
+/// 类 [className] 的公开异步方法：方法名 → 声明（写法同 [memberDeclaration]，但保留默认值中的字符串），
+/// 不含 static 方法和泛型方法。
+Map<String, String> futureMethods(String source, String className) {
+  final body = classBody(source, className);
+  if (body == null) return const {};
+  final masked = maskSource(source);
+  final names = {
+    for (final m in RegExp(r'\b([a-z]\w*)\s*\(').allMatches(masked.substring(body.$1, body.$2)))
+      m[1]!,
+  };
+  final result = <String, String>{};
+  for (final name in names) {
+    final range = _memberRange(source, className, name);
+    if (range == null) continue;
+    final code = masked.substring(range.$1, range.$2);
+    final start = RegExp(r'^\s*(?:@[\w.]+\s+)*(?=Future\s*<)').firstMatch(code)?.end;
+    if (start == null || !RegExp('\\b$name\\s*\\(').hasMatch(code)) continue;
+    final original = source.substring(range.$1 + start, range.$2);
+    result[name] = _withoutBody(original.replaceAllMapped(_stringOrBlank, (m) => m[1] ?? ' '));
+  }
+  return result;
+}
+
+/// 类 [className] 默认构造函数的命名参数：参数名 → 是否必填。没有默认构造函数、它不是 const 或有
+/// 位置参数时返回 null。
+Map<String, bool>? constructorParameters(String source, String className) {
+  final list = _constructorParameters(source, 'const\\s+$className', className);
+  if (list == null) return null;
+  if (list.isEmpty) return const {};
+  if (!list.first.startsWith('{')) return null;
+  return {
+    for (final parameter in splitTopLevel(list.first.substring(1, list.first.lastIndexOf('}'))))
+      if (RegExp(r'(\w+)\s*(?:=|$)').firstMatch(parameter)?[1] case final name?)
+        name: parameter.startsWith('required '),
+  };
+}
+
+/// 能否写成 `ClassName(value)`：默认构造函数有且只有一个必填参数，并且是位置参数。
+bool takesOneArgument(String source, String className) {
+  bool isOptional(String part) =>
+      part.startsWith('[') || part.startsWith('{') && !RegExp(r'\brequired\b').hasMatch(part);
+  final list = _constructorParameters(source, className, className) ?? const [];
+  return list.isNotEmpty &&
+      !RegExp(r'^[\[{]').hasMatch(list.first) &&
+      list.skip(1).every(isOptional);
+}
+
+/// 类 [className] 中写法为 [constructor]（正则）的构造函数的参数，可选参数为一整项 `{...}` / `[...]`。
+List<String>? _constructorParameters(String source, String constructor, String className) {
+  final body = classBody(source, className);
+  if (body == null) return null;
+  final masked = maskSource(source);
+  final match =
+      RegExp('(?<![\\w.])$constructor\\s*\\(').firstMatch(masked.substring(body.$1, body.$2));
+  if (match == null) return null;
+  final open = body.$1 + match.end - 1;
+  final close = matchBracket(masked, open);
+  return close == null ? null : splitTopLevel(masked.substring(open + 1, close));
+}
+
+/// 按不在括号（含尖括号）内的逗号拆分参数列表，去掉空白和空项。[masked] 为 [maskSource] 的结果。
+List<String> splitTopLevel(String masked) {
+  final parts = <String>[];
+  var depth = 0;
+  var start = 0;
+  for (var i = 0; i < masked.length; i++) {
+    final c = masked[i];
+    if ('([{<'.contains(c)) depth++;
+    if (')]}>'.contains(c) && !(c == '>' && i > 0 && masked[i - 1] == '=')) depth--;
+    if (c == ',' && depth == 0) {
+      parts.add(masked.substring(start, i));
+      start = i + 1;
+    }
+  }
+  parts.add(masked.substring(start));
+  return [
+    for (final part in parts)
+      if (part.trim() case final text when text.isNotEmpty) text,
+  ];
 }
 
 /// 类 [className] 声明中 class 之前的修饰符，如 `abstract final`；没有修饰符或找不到类时为空。
@@ -295,7 +388,8 @@ String _indentAt(String source, int offset) {
 
 /// 在 `GoRouter(... routes: [ ... ])` 的顶层路由表末尾追加 [route]。
 ///
-/// [route] 每行按相对缩进书写，不含末尾逗号；找不到唯一的 GoRouter 路由表时返回 null。
+/// 路由表也可以是同一文件中的列表变量（`routes: appRoutes`）。[route] 每行按相对缩进书写，
+/// 不含末尾逗号；找不到唯一的 GoRouter 路由表时返回 null。
 String? appendGoRoute(String source, String route) {
   final masked = maskSource(source);
   final routers = RegExp(r'\bGoRouter\s*\(').allMatches(masked).toList();
@@ -305,8 +399,7 @@ String? appendGoRoute(String source, String route) {
   if (close == null) return null;
 
   // 只找 GoRouter 自己的 routes 参数，跳过更深层的（如嵌套 GoRoute 的 routes）
-  final routesArg = RegExp(r'\broutes\s*:\s*(?:const\s*)?(?:<\w+>\s*)?\[');
-  int? listOpen;
+  final routesArg = RegExp(r'\broutes\s*:\s*(?:(?:const\s*)?(?:<\w+>\s*)?\[|(\w+)\s*[,)])');
   for (var i = open + 1; i < close; i++) {
     final c = masked[i];
     if (c == '(' || c == '[' || c == '{') {
@@ -314,22 +407,37 @@ String? appendGoRoute(String source, String route) {
       if (end == null) return null;
       i = end;
     } else if (routesArg.matchAsPrefix(masked, i) case final m?) {
-      listOpen = m.end - 1;
-      break;
+      if (m[1] case final variable?) return appendToListVariable(source, variable, route);
+      return _appendToList(source, masked, m.end - 1, route);
     }
   }
-  if (listOpen == null) return null;
-  final listClose = matchBracket(masked, listOpen);
-  if (listClose == null) return null;
+  return null;
+}
 
+/// 在顶层列表变量 `[variable] = [ ... ]`（或 `get [variable] => [ ... ]`）末尾追加 [item]，
+/// 写法同 [appendGoRoute]。找不到唯一的声明时返回 null。
+String? appendToListVariable(String source, String variable, String item) {
+  final masked = maskSource(source);
+  final declarations = RegExp('^\\w[\\w<>, ]*\\b${RegExp.escape(variable)}'
+          r'\s*=>?\s*(?:const\s*)?(?:<\w+>\s*)?\[', multiLine: true)
+      .allMatches(masked)
+      .toList();
+  if (declarations.length != 1) return null;
+  return _appendToList(source, masked, declarations.single.end - 1, item);
+}
+
+/// 在 [open] 处的 `[` 开始的列表末尾追加 [item]。
+String? _appendToList(String source, String masked, int open, String item) {
+  final close = matchBracket(masked, open);
+  if (close == null) return null;
   // 最后一个元素之后的位置（跳过其后的注释和空白）
-  final codeEnd = masked.substring(0, listClose).trimRight().length;
+  final codeEnd = masked.substring(0, close).trimRight().length;
   final needsComma = !'[,'.contains(masked[codeEnd - 1]);
-  final baseIndent = _indentAt(source, listOpen);
-  final block = route.split('\n').map((l) => l.isEmpty ? l : '$baseIndent  $l').join('\n');
-  final tail = source.substring(codeEnd, listClose).trimRight(); // 末尾的注释
+  final baseIndent = _indentAt(source, open);
+  final block = item.split('\n').map((l) => l.isEmpty ? l : '$baseIndent  $l').join('\n');
+  final tail = source.substring(codeEnd, close).trimRight(); // 末尾的注释
   return '${source.substring(0, codeEnd)}${needsComma ? ',' : ''}$tail\n$block,\n'
-      '$baseIndent${source.substring(listClose)}';
+      '$baseIndent${source.substring(close)}';
 }
 
 /// 在 get_it 注册代码中追加 `registerLazySingleton<[type]>`；已注册过时原样返回。
@@ -525,6 +633,23 @@ bool _isFunctionBody(String masked, int open) {
   return false;
 }
 
+/// 在没有分组的统一导出文件中按字母序追加 export；已有时原样返回。
+String addSortedExport(String source, String uri) {
+  final exports = parseDirectives(source).where((d) => d.keyword == 'export').toList();
+  if (exports.any((d) => d.uri == uri)) return source;
+  final line = "export '$uri';";
+  for (final d in exports) {
+    if (d.uri.compareTo(uri) > 0) return source.replaceRange(d.start, d.start, '$line\n');
+  }
+  final masked = maskSource(source);
+  if (exports.isNotEmpty) {
+    final end = _afterTrailingComment(source, masked, exports.last.end);
+    return source.replaceRange(end, end, '\n$line');
+  }
+  final head = source.trimRight();
+  return '${head.isEmpty ? '' : '$head\n\n'}$line\n';
+}
+
 /// 在 barrel 文件（models.dart）的 `// [section]` 分组下追加 export；已有时原样返回。
 /// 没有该分组时在文件末尾新建。
 String addExport(String source, String uri, {required String section}) {
@@ -546,4 +671,13 @@ String addExport(String source, String uri, {required String section}) {
     }
   }
   return source.replaceRange(end, end, '\n$line${end == source.length ? '\n' : ''}');
+}
+
+/// 单引号字符串字面量。
+String dartString(String value) {
+  final escaped = value
+      .replaceAllMapped(RegExp(r"[\\'$]"), (m) => '\\${m[0]}')
+      .replaceAll('\n', r'\n')
+      .replaceAll('\r', r'\r');
+  return "'$escaped'";
 }

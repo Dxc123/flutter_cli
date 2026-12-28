@@ -1,0 +1,14 @@
+{{imports}}
+
+/// 读写本地存储，负责 {{name}} 的缓存
+class {{Name}}LocalDataSource {
+  {{Name}}LocalDataSource(this._store);
+
+  final SettingsStore _store;
+
+  String? read() => _store.read<String>(StorageKeys.{{field}});
+
+  Future<void> save(String value) => _store.write(StorageKeys.{{field}}, value);
+
+  Future<void> clear() => _store.remove(StorageKeys.{{field}});
+}

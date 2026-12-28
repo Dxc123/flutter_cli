@@ -1,0 +1,25 @@
+{{imports}}
+
+void main() {
+  late ProviderContainer container;
+
+  setUp(() {
+    container = ProviderContainer();
+    addTearDown(container.dispose);
+    // 保持监听，避免 autoDispose 在测试过程中销毁状态
+    container.listen({{target}}, (previous, next) {});
+  });
+
+  {{Name}}State state() => container.read({{target}});
+
+  test('提交过程中不能重复提交，完成后恢复', () async {
+    final notifier = container.read({{target}}.notifier);
+    final first = notifier.submit();
+    expect(state().submitting, isTrue);
+    expect(await notifier.submit(), isNull);
+
+    expect(await first, isNull);
+    expect(state().submitting, isFalse);
+    expect(state().error, isNull);
+  });
+}

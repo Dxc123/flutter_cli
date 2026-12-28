@@ -1,0 +1,5 @@
+{{imports}}
+
+/// {{module}} 模块的路由，由 app_router.dart 汇总
+final List<RouteBase> {{module_field}}Routes = [
+];

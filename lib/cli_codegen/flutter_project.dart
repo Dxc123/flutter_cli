@@ -3,11 +3,12 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import '../cli_create_project/project_type.dart';
 import '../utils/cli_project_files.dart';
 
 /// 命令无法继续执行（参数、项目结构或输入数据有问题），[message] 直接展示给用户。
-class BlocCliException implements Exception {
-  const BlocCliException(this.message);
+class CliException implements Exception {
+  const CliException(this.message);
 
   final String message;
 
@@ -15,9 +16,9 @@ class BlocCliException implements Exception {
   String toString() => message;
 }
 
-/// 按《Flutter项目(Bloc)通用目录结构模版规范》组织的 Flutter 项目。
-class BlocProject {
-  BlocProject._(this.root, this.packageName, this._dependencies);
+/// 按《Flutter项目(Bloc / Riverpod)通用目录结构模版规范》组织的 Flutter 项目。
+class FlutterProject {
+  FlutterProject._(this.root, this.packageName, this._dependencies);
 
   final Directory root;
 
@@ -26,10 +27,20 @@ class BlocProject {
 
   final Set<String> _dependencies;
 
-  /// 从 [start] 向上查找；不在 Flutter 项目内，或项目没有用 flutter_bloc（或同时用了 GetX）时返回 null。
+  /// 按依赖判断的项目类型；没有使用已知的状态管理时为 null。
   ///
-  /// [force] 为 true 时不检查依赖，只要求存在 pubspec.yaml（对应命令行 `-t bloc`）。
-  static BlocProject? find(Directory start, {bool force = false}) {
+  /// 同时用了 GetX 时按 GetX 处理，同时用了 Bloc 和 Riverpod 时按 Bloc 处理，可用命令行 `-t` 指定。
+  ProjectType? get type {
+    if (hasDependency('get')) return ProjectType.getx;
+    if (hasDependency('flutter_bloc')) return ProjectType.bloc;
+    if (hasDependency('flutter_riverpod') || hasDependency('hooks_riverpod')) {
+      return ProjectType.riverpod;
+    }
+    return null;
+  }
+
+  /// 从 [start] 向上查找 pubspec.yaml 所在的项目，找不到或没有 `name` 时返回 null。
+  static FlutterProject? find(Directory start) {
     final root = findProjectRoot(start);
     final pubspec = File(p.join(root.path, 'pubspec.yaml'));
     if (!pubspec.existsSync()) return null;
@@ -37,23 +48,25 @@ class BlocProject {
     try {
       yaml = loadYaml(_readText(pubspec, 'pubspec.yaml'));
     } on YamlException catch (e) {
-      throw BlocCliException('pubspec.yaml 解析失败: ${e.message}');
+      throw CliException('pubspec.yaml 解析失败: ${e.message}');
     }
     if (yaml is! Map || yaml['name'] is! String) return null;
-    final dependencies = {
+    return FlutterProject._(root, yaml['name'] as String, {
       for (final section in ['dependencies', 'dev_dependencies'])
         if (yaml[section] case final Map deps) ...deps.keys.whereType<String>(),
-    };
-    final isBloc = dependencies.contains('flutter_bloc') && !dependencies.contains('get');
-    if (!isBloc && !force) return null;
-    return BlocProject._(root, yaml['name'] as String, dependencies);
+    });
   }
 
-  /// 同 [find]，找不到时抛出说明原因的 [BlocCliException]。
-  static BlocProject require(Directory start, {bool force = false}) =>
-      find(start, force: force) ??
-      (throw const BlocCliException('当前目录不在 Bloc 项目中（pubspec.yaml 需依赖 flutter_bloc 且未使用 get）。'
-          '新项目用 cli create project:<名称> -t bloc，已有项目用 cli init -t bloc'));
+  /// 同 [find]，找不到或类型不在 [types] 中时抛出说明原因的 [CliException]。
+  static FlutterProject require(Directory start, Set<ProjectType> types) {
+    final project = find(start);
+    if (project != null && types.contains(project.type)) return project;
+    final names = [for (final type in types) type.label].join(' 或 ');
+    final packages = [for (final type in types) 'flutter_${type.name}'].join(' 或 ');
+    final option = [for (final type in types) type.name].join(' | ');
+    throw CliException('当前目录不在 $names 项目中（pubspec.yaml 需依赖 $packages 且未使用 get）。'
+        '新项目用 cli create project:<名称> -t $option，已有项目用 cli init -t $option');
+  }
 
   bool hasDependency(String name) => _dependencies.contains(name);
 
@@ -77,7 +90,7 @@ String _readText(File file, String label) {
   try {
     return file.readAsStringSync();
   } on FileSystemException catch (e) {
-    throw BlocCliException('$label 读取失败（需为 UTF-8 编码）: ${e.osError?.message ?? e.message}');
+    throw CliException('$label 读取失败（需为 UTF-8 编码）: ${e.osError?.message ?? e.message}');
   }
 }
 

@@ -1,5 +1,12 @@
 ## Unreleased
 
+- 新增 Riverpod 项目的增量生成命令（参考 get_cli，按 Riverpod 目录结构规范）：
+  - `cli create page|provider|widget|view|datasource|repository|api:<name> [on <module>]`，自动更新接口路径、入参模型、路由和 ARB，并生成 Provider 的单元测试；
+    选项 `--param`（带参数的详情页）、`--sync`（表单）、`--global`（全局状态）、`--local`（本地数据源）、`--no-provider`、`--no-build`；
+  - `cli generate model[:<name>] [on <module>] with <file.json> | from <url>`，生成接口实体和业务模型（`--no-entity` 只生成业务模型）；
+  - `cli generate request with <file.json> | from <url>`，生成 `ApiRequest…Model` 入参模型；
+  - `cli generate locales` 支持 Riverpod 项目。
+- **行为变化**：在 Riverpod 项目中执行 `cli create page:<name>` 会生成 Riverpod 代码，原来生成 GetX 页面；加 `-t getx` 恢复原行为。
 - 新增 Bloc 项目的增量生成命令（参考 get_cli，按 Bloc 目录结构规范）：
   - `cli create page|cubit|bloc|widget|view|repository|api:<name> [on <module>]`，自动更新 `di.dart`、路由和 `api_paths.dart`；
   - `cli generate model[:<name>] [on <module>] with <file.json> | from <url>`，生成 json_serializable 模型；

@@ -74,11 +74,12 @@ void main() {
       }
     });
 
-    test('contain exactly the bloc, page and common types', () {
-      expect(scaffoldTemplates.keys.toSet(), {'bloc', 'page', 'common'});
+    test('contain exactly the bloc, common, page and riverpod types', () {
+      expect(scaffoldTemplates.keys.toSet(), {'bloc', 'common', 'page', 'riverpod'});
       expect(scaffoldTemplates['bloc'], hasLength(9));
       expect(scaffoldTemplates['page'], hasLength(3));
       expect(scaffoldTemplates['common'], hasLength(24));
+      expect(scaffoldTemplates['riverpod'], hasLength(21));
     });
 
     test('bundledTemplateLoader returns null for unknown templates', () async {

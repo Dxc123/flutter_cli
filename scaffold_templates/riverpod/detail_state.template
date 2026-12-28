@@ -1,0 +1,10 @@
+{{imports}}
+
+/// 页面状态：不可变，配 copyWith
+class {{Name}}State {
+  const {{Name}}State({required this.data});
+
+  final {{type}} data;
+
+  {{Name}}State copyWith({{{nullableType}} data}) => {{Name}}State(data: data ?? this.data);
+}

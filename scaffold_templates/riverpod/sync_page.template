@@ -1,0 +1,31 @@
+{{imports}}
+
+class {{Name}}Page extends ConsumerWidget {
+  const {{Name}}Page({super.key{{requiredParam}}});
+{{paramField}}
+
+  Future<void> _submit(BuildContext context, WidgetRef ref) async {
+{{l10nVariable}}
+    final error = await ref.read({{field}}Provider{{providerArg}}.notifier).submit();
+{{onError}}
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final submitting =
+        ref.watch({{field}}Provider{{providerArg}}.select((state) => state.submitting));
+    return Scaffold(
+      appBar: AppBar(
+        title: {{title}},
+        centerTitle: true,
+      ),
+      // 替换为实际的表单
+      body: Center(
+        child: FilledButton(
+          onPressed: submitting ? null : () => _submit(context, ref),
+          child: {{title}},
+        ),
+      ),
+    );
+  }
+}

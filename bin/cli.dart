@@ -1,12 +1,12 @@
 import 'dart:io';
 
-import 'package:cli/cli_bloc/bloc_project.dart';
-import 'package:cli/cli_bloc/command_args.dart';
 import 'package:cli/cli_bloc/create_feature.dart';
-import 'package:cli/cli_bloc/generate_locales.dart';
 import 'package:cli/cli_bloc/generate_model.dart';
-import 'package:cli/cli_bloc/packages.dart';
-import 'package:cli/cli_bloc/sort_imports.dart';
+import 'package:cli/cli_codegen/command_args.dart';
+import 'package:cli/cli_codegen/flutter_project.dart';
+import 'package:cli/cli_codegen/generate_locales.dart';
+import 'package:cli/cli_codegen/packages.dart';
+import 'package:cli/cli_codegen/sort_imports.dart';
 import 'package:cli/cli_convert_assets_to_webp.dart';
 import 'package:cli/cli_create_common.dart';
 import 'package:cli/cli_create_page.dart';
@@ -25,6 +25,8 @@ import 'package:cli/cli_generate_scan_add_asset_folders.dart';
 import 'package:cli/cli_generate_x1_2x_pic.dart';
 import 'package:cli/cli_image_modify_md5.dart';
 import 'package:cli/cli_obfuscate/obfuscate.dart';
+import 'package:cli/cli_riverpod/create_feature.dart';
+import 'package:cli/cli_riverpod/generate_model.dart';
 import 'package:cli/utils/cli_confirm.dart';
 import 'package:cli/utils/cli_load_template_util.dart';
 import 'package:cli/utils/cli_log_until.dart';
@@ -54,12 +56,25 @@ void main(List<String> arguments) async {
   final createCommand = ArgParser()
     ..addOption('page', abbr: 'p', help: '创建页面，同 page:<名称>')
     ..addFlag('bloc', help: 'create page 用 Bloc 代替 Cubit（仅 Bloc 项目）', negatable: false)
+    ..addOption('param',
+        valueHelp: '参数名',
+        help: 'create page / provider 带一个参数，如 order_id：路由为 /order/:orderId，'
+            'Provider 用 family（仅 Riverpod 项目）')
+    ..addFlag('sync',
+        help: 'create page / provider 用于表单等同步状态：Notifier 代替 AsyncNotifier（仅 Riverpod 项目）',
+        negatable: false)
+    ..addFlag('global', help: 'create provider 用于全局状态，不加 autoDispose（仅 Riverpod 项目）', negatable: false)
+    ..addFlag('local',
+        help: 'create datasource 生成本地数据源，读写 core/storage（仅 Riverpod 项目）', negatable: false)
+    ..addFlag('provider', help: '--no-provider：create page 只生成页面和路由（仅 Riverpod 项目）', defaultsTo: true)
+    ..addFlag('build',
+        help: 'create 需要时执行 gen-l10n / build_runner（仅 Riverpod 项目）', defaultsTo: true)
     ..addFlag('common', abbr: 'o', help: '生成 common 目录结构', negatable: false)
     ..addOption('project', help: '按目录规范生成 Flutter 项目')
     ..addOption('type',
         abbr: 't',
         valueHelp: 'getx|bloc|riverpod',
-        help: '$typeHelp\n创建页面时按当前项目自动判断，也可用 getx | bloc 指定')
+        help: '$typeHelp\n创建页面时按当前项目自动判断，也可用本选项指定')
     ..addOption('org', help: '项目包名前缀（flutter create --org）', defaultsTo: 'com.example')
     ..addOption('flutter', help: flutterHelp)
     ..addFlag('db', help: '生成本地数据库（GetX: isar_community，Riverpod: isar_plus）', defaultsTo: true)
@@ -73,6 +88,8 @@ void main(List<String> arguments) async {
     'generate',
     ArgParser()
       ..addFlag('build', help: '生成后执行 build_runner / gen-l10n', defaultsTo: true)
+      ..addFlag('entity',
+          help: '--no-entity：不生成接口实体，业务模型直接解析 JSON（仅 Riverpod 项目）', defaultsTo: true)
       ..addOption('flutter', help: flutterHelp)
       ..addFlag('yes', abbr: 'y', help: '已存在的文件直接覆盖，不再确认', negatable: false)
       ..addFlag('help', abbr: 'h', help: '显示 generate 子命令帮助', negatable: false),
@@ -131,7 +148,7 @@ void main(List<String> arguments) async {
   } on InputRequired catch (e) {
     logError(e.toString());
     exit(64);
-  } on BlocCliException catch (e) {
+  } on CliException catch (e) {
     e.message.split('\n').forEach(logError);
     exit(1);
   } on FormatException catch (e) {
@@ -275,8 +292,29 @@ Future<void> _run(ArgParser parser, ArgResults results) async {
     }
 
     final createConfirm = command['yes'] as bool ? alwaysYes : confirm;
-    if (_blocCreateArgs(command) case (final project, final args)?) {
-      _rejectOptions(command, const ['org', 'flutter', 'db', 'pub'], 'create project');
+    if (_featureCreateArgs(command) case (final type, final project, final args)?) {
+      _rejectOptions(command, const ['org', 'db', 'pub'], 'create project');
+      if (type == ProjectType.riverpod) {
+        _rejectOptions(command, const ['bloc'], 'Bloc 项目');
+        exit(await runRiverpodCreate(
+          project,
+          args,
+          options: RiverpodCreateOptions(
+            param: command['param'] as String?,
+            sync: command['sync'] as bool,
+            global: command['global'] as bool,
+            local: command['local'] as bool,
+            provider: command['provider'] as bool,
+          ),
+          confirm: createConfirm,
+          runGenL10n: _buildStep(command, project, _genL10n),
+          runBuildRunner: _buildStep(command, project, _buildRunner),
+        )
+            ? 0
+            : 1);
+      }
+      _rejectOptions(command, const ['flutter'], 'create project');
+      _rejectOptions(command, _riverpodOptions, 'Riverpod 项目');
       exit(runBlocCreate(project, args, bloc: command['bloc'] as bool, confirm: createConfirm)
           ? 0
           : 1);
@@ -297,6 +335,7 @@ Future<void> _run(ArgParser parser, ArgResults results) async {
     }
 
     _rejectOptions(command, const ['bloc'], 'Bloc 项目的 create page');
+    _rejectOptions(command, _riverpodOptions, 'Riverpod 项目');
     if (!target.isProject) {
       _rejectOptions(command, [if (target.isCommon) 'type', 'org', 'flutter', 'db', 'pub'],
           'create project');
@@ -360,52 +399,86 @@ void _rejectOptions(ArgResults command, List<String> options, String owner) {
   if (misused.isNotEmpty) throw FormatException('${misused.join('、')} 只用于 $owner');
 }
 
-/// `create` 应按 Bloc 规范生成时返回项目和参数；创建项目、common 目录或 GetX 页面时返回 null。
-(BlocProject, CommandArgs)? _blocCreateArgs(ArgResults command) {
+/// `create` 中只用于 Riverpod 项目的选项。
+const _riverpodOptions = ['param', 'sync', 'global', 'local', 'provider', 'build'];
+
+/// `create` 应按 Bloc 或 Riverpod 规范生成时返回类型、项目和参数；创建项目、common 目录或
+/// GetX 页面时返回 null。
+(ProjectType, FlutterProject, CommandArgs)? _featureCreateArgs(ArgResults command) {
   if (command.wasParsed('project') || command['common'] as bool) return null;
   final page = command['page'] as String?;
   if (page == null && command.rest.isEmpty) return null;
   final args = CommandArgs.parse([if (page != null) 'page:$page', ...command.rest]);
-  if (!blocCreateKinds.contains(args.kind)) return null;
+  final CommandArgs(:kind, :on) = args;
+  if (!blocCreateKinds.contains(kind) && !riverpodCreateKinds.contains(kind)) return null;
 
   final type = _projectType(command);
-  if (type == ProjectType.riverpod) {
-    throw const FormatException('create page 等命令支持 getx 和 bloc，不支持 riverpod');
+  final isPlainPage = kind == 'page' && on == null;
+  if (type == ProjectType.getx) {
+    if (isPlainPage) return null;
+    throw FormatException('create $kind${on == null ? '' : ' on'} 不支持 -t getx');
   }
-  if (type == ProjectType.bloc) {
-    return (BlocProject.require(Directory.current, force: true), args);
+  if (type != null) {
+    final project = FlutterProject.find(Directory.current) ??
+        (throw const CliException('当前目录不在 Flutter 项目中（没有找到 pubspec.yaml）'));
+    return (type, project, args);
   }
-  // 不在 Bloc 项目中（或 pubspec.yaml 无法解析）：page 沿用 GetX 页面，其余命令只支持 Bloc 项目
-  if (args.kind == 'page' && args.on == null) {
-    if (type == ProjectType.getx) return null;
+  const types = {ProjectType.bloc, ProjectType.riverpod};
+  // 不在这两种项目中（或 pubspec.yaml 无法解析）：page 沿用 GetX 页面，其余命令不支持
+  if (isPlainPage) {
     try {
-      final project = BlocProject.find(Directory.current);
-      return project == null ? null : (project, args);
-    } on BlocCliException {
+      final project = FlutterProject.find(Directory.current);
+      final type = project?.type;
+      return types.contains(type) ? (type!, project!, args) : null;
+    } on CliException {
       return null;
     }
   }
-  if (type == ProjectType.getx) {
-    throw FormatException('create ${args.kind}${args.on == null ? '' : ' on'} 不支持 -t getx');
-  }
-  return (BlocProject.require(Directory.current), args);
+  final project = FlutterProject.require(Directory.current, types);
+  return (project.type!, project, args);
 }
 
 FlutterCommand _requireFlutter(ArgResults command) =>
     findFlutterOrLog(command['flutter'] as String?, which: findExecutable) ?? exit(1);
 
-/// `generate icons | model | locales`
+List<String> _genL10n(FlutterCommand flutter) => [...flutter.flutter, 'gen-l10n'];
+
+List<String> _buildRunner(FlutterCommand flutter) =>
+    [...flutter.dart, 'run', 'build_runner', 'build', '--delete-conflicting-outputs'];
+
+/// 写入文件后在 [project] 根目录执行的命令；加了 --no-build 时返回 null，由调用方提示手动执行。
+Future<bool> Function()? _buildStep(ArgResults command, FlutterProject project,
+    List<String> Function(FlutterCommand flutter) commandLine) {
+  if (!(command['build'] as bool)) return null;
+  return () async {
+    final flutter = findFlutterOrLog(command['flutter'] as String?, which: findExecutable);
+    if (flutter == null) {
+      final manual = commandLine(const FlutterCommand(['flutter'], ['dart']));
+      logError('文件已写入，请在项目根目录手动执行: ${manual.join(' ')}');
+      return false;
+    }
+    final line = commandLine(flutter);
+    logInfo('执行: ${line.join(' ')}');
+    final code = await const SystemCommandRunner()
+        .run(line.first, line.sublist(1), workingDirectory: project.root.path);
+    if (code != 0) logError('执行失败（退出码 $code），修复后请在项目根目录重新执行上面的命令');
+    return code == 0;
+  };
+}
+
+/// `generate icons | model | request | locales`
 Future<bool> _generate(ArgParser parser, ArgResults command, Confirm confirm) async {
   if (command['help'] as bool) {
     logInfo('generate 子命令使用说明:');
     logInfo('  generate icons\n'
         '  generate model[:<名称>] [on <模块>] with <文件.json> | from <网址>\n'
+        '  generate request with <文件.json> | from <网址>（Riverpod 项目）\n'
         '  generate locales [目录]');
     logInfo(parser.commands['generate']!.usage);
     return true;
   }
   if (command.rest.isEmpty) {
-    throw const FormatException('用法: cli generate icons | model | locales');
+    throw const FormatException('用法: cli generate icons | model | request | locales');
   }
   if (command.rest.join(' ') == 'icons') {
     await const IconGen().gen();
@@ -413,38 +486,30 @@ Future<bool> _generate(ArgParser parser, ArgResults command, Confirm confirm) as
   }
 
   final args = CommandArgs.parse(command.rest);
-  if (args.kind != 'model' && args.kind != 'locales') {
-    throw FormatException('不支持的类型: "${args.kind}"，可选: icons | model | locales');
+  final kind = args.kind;
+  if (!const ['model', 'request', 'locales'].contains(kind)) {
+    throw FormatException('不支持的类型: "$kind"，可选: icons | model | request | locales');
   }
-  final project = BlocProject.require(Directory.current);
+  final project = FlutterProject.require(Directory.current,
+      {if (kind != 'request') ProjectType.bloc, ProjectType.riverpod});
+  final isRiverpod = project.type == ProjectType.riverpod;
+  if (!isRiverpod || kind != 'model') {
+    _rejectOptions(command, const ['entity'], 'Riverpod 项目的 generate model');
+  }
   final createConfirm = command['yes'] as bool ? alwaysYes : confirm;
 
-  // 写入文件后在项目根目录执行；--no-build 时只提示命令
-  Future<bool> Function()? build(List<String> Function(FlutterCommand flutter) commandLine) {
-    if (!(command['build'] as bool)) return null;
-    return () async {
-      final flutter = findFlutterOrLog(command['flutter'] as String?, which: findExecutable);
-      if (flutter == null) {
-        final manual = commandLine(const FlutterCommand(['flutter'], ['dart']));
-        logError('文件已写入，请在项目根目录手动执行: ${manual.join(' ')}');
-        return false;
-      }
-      final line = commandLine(flutter);
-      logInfo('执行: ${line.join(' ')}');
-      final code = await const SystemCommandRunner()
-          .run(line.first, line.sublist(1), workingDirectory: project.root.path);
-      if (code != 0) logError('执行失败（退出码 $code），修复后请在项目根目录重新执行上面的命令');
-      return code == 0;
-    };
+  if (kind == 'locales') {
+    return runGenerateLocales(project, args,
+        confirm: createConfirm, runGenL10n: _buildStep(command, project, _genL10n));
   }
-
-  return args.kind == 'model'
-      ? runGenerateModel(project, args,
-          confirm: createConfirm,
-          runBuildRunner: build((f) =>
-              [...f.dart, 'run', 'build_runner', 'build', '--delete-conflicting-outputs']))
-      : runGenerateLocales(project, args,
-          confirm: createConfirm, runGenL10n: build((f) => [...f.flutter, 'gen-l10n']));
+  final buildRunner = _buildStep(command, project, _buildRunner);
+  if (!isRiverpod) {
+    return runGenerateModel(project, args, confirm: createConfirm, runBuildRunner: buildRunner);
+  }
+  return kind == 'request'
+      ? runGenerateRequest(project, args, confirm: createConfirm, runBuildRunner: buildRunner)
+      : runRiverpodGenerateModel(project, args,
+          entity: command['entity'] as bool, confirm: createConfirm, runBuildRunner: buildRunner);
 }
 
 /// `init`：把当前目录的 Flutter 项目改造成规范结构
@@ -472,7 +537,7 @@ void printGlobalHelp(ArgParser parser) {
   logInfo(parser.usage);
   logInfo('''
 子命令：
-  create           创建项目、页面等；页面按当前项目自动选择 GetX 或 Bloc 写法
+  create           创建项目、页面等；页面按当前项目自动选择 GetX、Bloc 或 Riverpod 写法
     page:<名称>    创建页面（也可用 --page <名称>）
     common         创建 GetX 的 common 目录（也可用 --common）
     project:<名称> 按目录规范生成 Flutter 项目（也可用 --project <名称>）
@@ -491,11 +556,27 @@ void printGlobalHelp(ArgParser parser) {
     repository:<名称> [on <模块>]      有同名 api 时自动注入
     api:<名称>                         接口类 + 路径常量 + 依赖注入
 
+  以下 create 命令用于 Riverpod 项目：
+    page:<名称> [on <模块>]            页面 + Notifier + 状态 + 数据源 + 测试，并添加接口路径、路由和标题文案
+      --param      带一个参数，如 --param order_id：详情页，Provider 用 family
+      --sync       表单页，用 Notifier 代替 AsyncNotifier
+      --no-provider                    只生成页面和路由
+    provider:<名称> [on <模块>] [--param <参数名>] [--sync] [--global]
+                                       只生成 Provider 部分；--global 用于全局状态，不加 autoDispose
+    widget:<名称> [on <模块>|core]     不写 on 时放在 lib/shared/widgets/
+    datasource:<名称> [on <模块>] [--local]   远端数据源；--local 为本地数据源
+    repository:<名称> [on <模块>]      仓库接口和实现，转发数据源的方法
+    api:<名称>                         接口路径类
+      --no-build   不执行 gen-l10n / build_runner
+
   generate icons   根据 iconfont 压缩包生成图标类
   generate model[:<名称>] [on <模块>] with <文件.json> | from <网址>
-                   根据 JSON 生成 json_serializable 模型（Bloc 项目）
+                   根据 JSON 生成 json_serializable 模型（Bloc / Riverpod 项目）
+    --no-entity    不生成接口实体，业务模型直接解析 JSON（Riverpod 项目）
+  generate request with <文件.json> | from <网址>
+                   根据请求 JSON 生成 ApiRequest…Model（Riverpod 项目）
   generate locales [目录]
-                   把 <语言>.json 合并到 ARB 文件，默认 assets/locales（Bloc 项目）
+                   把 <语言>.json 合并到 ARB 文件，默认 assets/locales（Bloc / Riverpod 项目）
     --no-build     只生成文件，不执行 build_runner / gen-l10n
 
   init             把当前 Flutter 项目改造成规范结构（-t getx | bloc | riverpod）
@@ -513,6 +594,7 @@ void printGlobalHelp(ArgParser parser) {
   cli create project:my_app -t getx
   cli create project:my_app -t riverpod --org com.company --no-db
   cli create page:user_detail on user
+  cli create page:order_detail on order --param order_id（Riverpod 项目）
   cli generate model:order on order with assets/models/order.json
   cli create --help
   cli -w -y（跳过确认，直接转换并删除原 PNG）

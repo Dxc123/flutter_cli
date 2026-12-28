@@ -1,0 +1,40 @@
+{{imports}}
+
+{{declaration}}
+
+class {{Name}}Notifier extends {{base}}<{{Name}}State> {
+  int _generation = 0;
+
+  @override
+  Future<{{Name}}State> build() async {
+    ref.onDispose(() => ++_generation); // 重新加载或销毁后，作废进行中的加载下一页
+{{session}}
+    final items = await ref.watch({{source}}).{{fetch}}(page: 1);
+    return {{Name}}State(items: items, hasMore: items.isNotEmpty);
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    try {
+      await future;
+    } catch (_) {
+      // 失败时 state 为 AsyncError，由页面展示
+    }
+  }
+
+  /// 加载下一页；失败时保留已有数据，原因见 loadMoreError
+  Future<void> loadMore() async {
+    final current = state.valueOrNull;
+    if (current == null || state.isLoading || current.loadingMore || !current.hasMore) return;
+    final generation = _generation;
+    state = AsyncData(current.copyWith(loadingMore: true, loadMoreError: () => null));
+    try {
+      final next = await ref.read({{source}}).{{fetch}}(page: current.page + 1);
+      if (generation != _generation) return; // 过期结果直接丢弃
+      state = AsyncData(current.appended(next));
+    } catch (error) {
+      if (generation != _generation) return;
+      state = AsyncData(current.copyWith(loadingMore: false, loadMoreError: () => error));
+    }
+  }
+}

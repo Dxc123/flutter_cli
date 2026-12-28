@@ -1,0 +1,17 @@
+{{imports}}
+
+class {{Name}}Page extends StatelessWidget {
+  const {{Name}}Page({super.key{{requiredParam}}});
+{{paramField}}
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: {{title}},
+        centerTitle: true,
+      ),
+      body: const Placeholder(),
+    );
+  }
+}

@@ -1,0 +1,44 @@
+{{imports}}
+
+/// 页面状态：不可变，配 copyWith
+class {{Name}}State {
+  const {{Name}}State({
+    this.items = const [],
+    this.page = 1,
+    this.hasMore = true,
+    this.loadingMore = false,
+    this.loadMoreError,
+  });
+
+  final List<{{type}}> items;
+
+  /// 已加载的最后一页，从 1 开始
+  final int page;
+  final bool hasMore;
+  final bool loadingMore;
+
+  /// 加载下一页失败的原因，重试时清除
+  final Object? loadMoreError;
+
+  {{Name}}State copyWith({
+    List<{{type}}>? items,
+    int? page,
+    bool? hasMore,
+    bool? loadingMore,
+    Object? Function()? loadMoreError,
+  }) =>
+      {{Name}}State(
+        items: items ?? this.items,
+        page: page ?? this.page,
+        hasMore: hasMore ?? this.hasMore,
+        loadingMore: loadingMore ?? this.loadingMore,
+        loadMoreError: loadMoreError == null ? this.loadMoreError : loadMoreError(),
+      );
+
+  /// 追加下一页的数据；返回空列表表示没有更多
+  {{Name}}State appended(List<{{type}}> next) => {{Name}}State(
+        items: [...items, ...next],
+        page: page + 1,
+        hasMore: next.isNotEmpty,
+      );
+}

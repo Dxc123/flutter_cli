@@ -2,9 +2,13 @@
 ///
 /// 生成的类与前两类重名时，同时导入两者的文件会报 ambiguous_import；与 SDK 的类（如 dart:io 的
 /// File）重名时会悄悄遮住它。
-final libraryNames = {
-  for (final names in [_flutter, _packages, _dart]) ...names.trim().split(RegExp(r'\s+')),
-};
+final libraryNames = _split([_flutter, _packages, _dart]);
+
+/// 同 [libraryNames]，再加上 Riverpod 项目另外依赖的包。
+final riverpodLibraryNames = {...libraryNames, ..._split([_riverpodPackages])};
+
+Set<String> _split(List<String> lists) =>
+    {for (final names in lists) ...names.trim().split(RegExp(r'\s+'))};
 
 /// package:flutter/material.dart
 const _flutter = '''
@@ -425,6 +429,53 @@ Transition TypeAdapter TypeRegistry TypedGoRoute TypedQueryParameter TypedRelati
 TypedRoute TypedShellRoute TypedStatefulShellBranch TypedStatefulShellRoute
 UnrecognizedKeysException ValidateStatus WaitingTimeOutException WatchBoxBuilder WatchContext
 WebOptions WillSignalReady WindowsOptions
+''';
+
+/// flutter_riverpod 2.x、flutter_smart_dialog、logging、shared_preferences
+const _riverpodPackages = '''
+AlwaysAliveProviderBase AlwaysAliveProviderListenable AlwaysAliveRefreshable AnimationParam
+AsyncData AsyncError AsyncLoading AsyncNotifier AsyncNotifierFamilyProvider AsyncNotifierProvider
+AsyncNotifierProviderElement AsyncNotifierProviderElementBase AsyncNotifierProviderFamily
+AsyncNotifierProviderRef AsyncValue AttachAdjustParam AttachParam AutoDisposeAsyncNotifier
+AutoDisposeAsyncNotifierProvider AutoDisposeAsyncNotifierProviderElement
+AutoDisposeAsyncNotifierProviderFamily AutoDisposeAsyncNotifierProviderRef
+AutoDisposeChangeNotifierProvider AutoDisposeChangeNotifierProviderElement
+AutoDisposeChangeNotifierProviderFamily AutoDisposeChangeNotifierProviderRef
+AutoDisposeFamilyAsyncNotifier AutoDisposeFamilyAsyncNotifierProvider AutoDisposeFamilyNotifier
+AutoDisposeFamilyNotifierProvider AutoDisposeFamilyStreamNotifier
+AutoDisposeFamilyStreamNotifierProvider AutoDisposeFutureProvider AutoDisposeFutureProviderElement
+AutoDisposeFutureProviderFamily AutoDisposeFutureProviderRef AutoDisposeNotifier
+AutoDisposeNotifierProvider AutoDisposeNotifierProviderElement AutoDisposeNotifierProviderFamily
+AutoDisposeNotifierProviderRef AutoDisposeProvider AutoDisposeProviderElement
+AutoDisposeProviderFamily AutoDisposeProviderRef AutoDisposeRef AutoDisposeStateNotifierProvider
+AutoDisposeStateNotifierProviderElement AutoDisposeStateNotifierProviderFamily
+AutoDisposeStateNotifierProviderRef AutoDisposeStateProvider AutoDisposeStateProviderElement
+AutoDisposeStateProviderFamily AutoDisposeStateProviderRef AutoDisposeStreamNotifier
+AutoDisposeStreamNotifierProvider AutoDisposeStreamNotifierProviderElement
+AutoDisposeStreamNotifierProviderFamily AutoDisposeStreamNotifierProviderRef
+AutoDisposeStreamProvider AutoDisposeStreamProviderElement AutoDisposeStreamProviderFamily
+AutoDisposeStreamProviderRef ChangeNotifierProvider ChangeNotifierProviderElement
+ChangeNotifierProviderFamily ChangeNotifierProviderRef CircularDependencyError Consumer
+ConsumerBuilder ConsumerState ConsumerStatefulElement ConsumerStatefulWidget ConsumerWidget
+DependencyNotFoundException ErrorListener Family FamilyAsyncNotifier FamilyNotifier
+FamilyStreamNotifier FlutterSmartDialog FlutterSmartLoadingBuilder FlutterSmartNotifyStyle
+FlutterSmartStyleBuilder FlutterSmartToastBuilder FutureProvider FutureProviderElement
+FutureProviderFamily FutureProviderRef KeepAliveLink Level Locator LogRecord Logger Notifier
+NotifierFamilyProvider NotifierProvider NotifierProviderElement NotifierProviderFamily
+NotifierProviderRef NotifyType Override OverrideWithValueMixin Provider ProviderBase
+ProviderContainer ProviderElement ProviderElementBase ProviderFamily ProviderListenable
+ProviderListenableOrFamily ProviderObserver ProviderOrFamily ProviderRef ProviderScope
+ProviderSubscription Ref Refreshable RemoveListener SharedPreferences SharedPreferencesAsync
+SharedPreferencesOptions SharedPreferencesWithCache SharedPreferencesWithCacheOptions
+SmartAllDialogType SmartAnimationType SmartAttachAlignmentType SmartAwaitOverType SmartBackType
+SmartConfigAttach SmartConfigCustom SmartConfigLoading SmartConfigNotify SmartConfigToast
+SmartDialog SmartDialogController SmartInitType SmartMaskTriggerType SmartNonAnimationType
+SmartStatus SmartToastType StateController StateNotifier StateNotifierListenerError
+StateNotifierProvider StateNotifierProviderElement StateNotifierProviderFamily
+StateNotifierProviderRef StateProvider StateProviderElement StateProviderFamily StateProviderRef
+StreamNotifier StreamNotifierFamilyProvider StreamNotifierProvider StreamNotifierProviderElement
+StreamNotifierProviderFamily StreamNotifierProviderRef StreamProvider StreamProviderElement
+StreamProviderFamily StreamProviderRef UncontrolledProviderScope WidgetRef
 ''';
 
 /// dart:core、async、io、math、convert、typed_data、ui

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cli/cli_bloc/bloc_project.dart';
+import 'package:cli/cli_codegen/flutter_project.dart';
 import 'package:cli/cli_create_project/create_project.dart';
 import 'package:cli/cli_create_project/init_project.dart';
 import 'package:cli/cli_create_project/project_type.dart';
@@ -493,7 +493,7 @@ class MainApp extends StatelessWidget {
       final before = snapshot();
       final runner = FakeRunner();
       await expectLater(
-          init(runner, confirm: (_) => true), throwsA(isA<BlocCliException>()));
+          init(runner, confirm: (_) => true), throwsA(isA<CliException>()));
       expect(snapshot(), before);
       expect(runner.commands, isEmpty);
     });
@@ -680,7 +680,7 @@ flutter:
 
   group('refuses', () {
     Matcher failsWith(List<Object> parts) => throwsA(
-        isA<BlocCliException>().having((e) => e.message, 'message', allOf(parts.map(contains).toList())));
+        isA<CliException>().having((e) => e.message, 'message', allOf(parts.map(contains).toList())));
 
     test('directories that are not the root of a Flutter project', () async {
       final runner = FakeRunner();

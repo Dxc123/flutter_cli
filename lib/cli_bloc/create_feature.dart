@@ -1,16 +1,11 @@
-import 'dart:io';
-
-import 'package:path/path.dart' as p;
-
+import '../cli_codegen/change_set.dart';
+import '../cli_codegen/command_args.dart';
+import '../cli_codegen/feature_support.dart';
+import '../cli_codegen/flutter_project.dart';
+import '../cli_codegen/source_editor.dart';
 import '../scaffold_templates.g.dart';
 import '../utils/cli_confirm.dart';
 import '../utils/cli_log_until.dart';
-import '../utils/cli_project_files.dart';
-import 'bloc_project.dart';
-import 'change_set.dart';
-import 'command_args.dart';
-import 'library_names.dart';
-import 'source_editor.dart';
 
 /// `cli create <kind>:<名称>` 在 Bloc 项目中支持的 kind（view 是 widget 的别名）。
 const blocCreateKinds = ['page', 'cubit', 'bloc', 'widget', 'view', 'repository', 'api'];
@@ -31,9 +26,9 @@ const _jsonMap = 'Map<String, dynamic>';
 /// 在 Bloc 项目中生成 [CommandArgs.kind] 对应的代码；[bloc] 为 true 时页面用 Bloc 代替 Cubit。
 ///
 /// 成功或用户取消覆盖时返回 true。参数有误抛出 [FormatException]，项目不满足条件抛出
-/// [BlocCliException]，两种情况都不会写入文件。
+/// [CliException]，两种情况都不会写入文件。
 bool runBlocCreate(
-  BlocProject project,
+  FlutterProject project,
   CommandArgs args, {
   bool bloc = false,
   Confirm confirm = askUser,
@@ -56,18 +51,18 @@ bool runBlocCreate(
     case 'page':
       final name = args.requireName('页面名');
       final feature = _Feature(args.on ?? name, name, isBloc: bloc);
-      _rejectLibraryNames(name, [feature.pageClass, ...feature.stateNames]);
+      rejectLibraryNames(name, [feature.pageClass, ...feature.stateNames]);
       _createPage(changes, feature);
     case 'cubit' || 'bloc':
       final name = args.requireName('名称');
       final feature = _Feature(args.on ?? name, name, isBloc: kind == 'bloc');
-      _rejectLibraryNames(name, feature.stateNames);
+      rejectLibraryNames(name, feature.stateNames);
       _createStateManagement(changes, feature);
       hint = '页面级 $kind 在 GoRoute 的 builder 中提供，如:\n'
           '${feature.provider(_locatorIn(project.read(_diPath)) ?? 'getIt')}';
     case 'widget' || 'view':
       final name = args.requireName('组件名');
-      _rejectLibraryNames(name, [pascalCase(name)]);
+      rejectLibraryNames(name, [pascalCase(name)]);
       _createWidget(changes, args.on, name);
     case 'repository':
       final name = args.requireName('仓库名');
@@ -82,16 +77,6 @@ bool runBlocCreate(
   }
   if (changes.apply(confirm: confirm) && hint != null) logInfo(hint);
   return true;
-}
-
-/// 生成的类与 Flutter、常用依赖或 Dart SDK 中的类重名时，页面和路由表无法编译。
-void _rejectLibraryNames(String name, List<String> classNames) {
-  for (final className in classNames) {
-    if (libraryNames.contains(className)) {
-      throw FormatException('"$name" 对应的 $className 与 Flutter、常用依赖或 Dart SDK 中的类重名，请换一个名称，'
-          '如 ${name}_info');
-    }
-  }
 }
 
 /// 一组 Cubit / Bloc（及其页面）用到的名称和路径。
@@ -124,13 +109,7 @@ class _Feature {
       '  child: const $pageClass(),\n'
       ')';
 
-  /// 与模块同名的页面为 /order，其余为 /order/detail（去掉与模块重复的前缀）。
-  String get routePath {
-    final root = '/${_kebab(module)}';
-    if (name == module) return root;
-    final rest = name.startsWith('${module}_') ? name.substring(module.length + 1) : name;
-    return '$root/${_kebab(rest)}';
-  }
+  String get routePath => featureRoutePath(module, name);
 
   Map<String, String> get values => {
         'module': module,
@@ -143,9 +122,7 @@ class _Feature {
       };
 }
 
-String _kebab(String snake) => snake.replaceAll('_', '-');
-
-String _render(BlocProject project, String template, Map<String, String> values) {
+String _render(FlutterProject project, String template, Map<String, String> values) {
   var content = scaffoldTemplates['bloc']!['$template.template']!;
   for (final MapEntry(:key, :value) in {'package': project.packageName, ...values}.entries) {
     content = content.replaceAll('{{$key}}', value);
@@ -157,14 +134,14 @@ void _createPage(ChangeSet changes, _Feature feature) {
   final project = changes.project;
   // 路由表要导入生成的文件，其中的名称不能与它已导入的重复
   for (final name in [feature.stateClass, feature.pageClass, ...feature.stateNames]) {
-    final other = _visibleDeclaration(project, _routerPath, name, except: {
+    final other = visibleDeclaration(project, _routerPath, name, except: {
       feature.statePath,
       '${feature.stateDir}/${feature.name}_state.dart',
       feature.pagePath,
     });
     if (other != null) {
-      throw BlocCliException('$other 中已有同名的 $name 并在 $_routerPath 中使用，请换一个页面名'
-          '${feature.name.startsWith(feature.module) ? '' : '，如 ${feature.module}_${feature.name}'}');
+      throw CliException('$other 中已有同名的 $name 并在 $_routerPath 中使用，请换一个页面名'
+          '${nameSuggestion(feature.module, feature.name)}');
     }
   }
   if (_canReuseState(project, feature)) {
@@ -226,7 +203,7 @@ Center(
 }
 
 /// 先用 `create cubit` 生成并修改过、之后才创建页面时，只要页面用到的部分还在就不重新生成。
-bool _canReuseState(BlocProject project, _Feature feature) {
+bool _canReuseState(FlutterProject project, _Feature feature) {
   final source = project.read(feature.statePath);
   if (source == null ||
       project.exists(feature.pagePath) ||
@@ -258,12 +235,12 @@ bool _canReuseState(BlocProject project, _Feature feature) {
 void _createStateManagement(ChangeSet changes, _Feature feature) {
   final project = changes.project;
   if (classBody(project.read(_apiExceptionPath) ?? '', 'ApiException') == null) {
-    throw const BlocCliException('$_apiExceptionPath 中没有 ApiException，生成的 Cubit / Bloc 用它表示加载失败。'
+    throw const CliException('$_apiExceptionPath 中没有 ApiException，生成的 Cubit / Bloc 用它表示加载失败。'
         '请先添加该类，或用 cli init 补齐目录结构');
   }
   final other = _Feature(feature.module, feature.name, isBloc: !feature.isBloc);
   if (project.exists(other.statePath)) {
-    throw BlocCliException('${other.statePath} 已存在，再生成 ${feature.stateClass} 会出现重名的 '
+    throw CliException('${other.statePath} 已存在，再生成 ${feature.stateClass} 会出现重名的 '
         '${pascalCase(feature.name)}State。请换一个名称，或先删除已有的 ${other.stateClass}');
   }
   for (final package in ['flutter_bloc', 'equatable']) {
@@ -314,10 +291,10 @@ void _addLoadMethod(ChangeSet changes, String module, String name) {
   final existing = memberDeclaration(changes.read(path)!, type, method);
   // 生成的 Cubit / Bloc 和测试按这个签名调用、重写它
   if (existing != null && !existing.endsWith('Future<void> $method()')) {
-    throw BlocCliException('$path 中已有 $existing，与要生成的 Future<void> $method() 不同。请换一个名称');
+    throw CliException('$path 中已有 $existing，与要生成的 Future<void> $method() 不同。请换一个名称');
   }
   if (existing == null && _appendToRepository(changes, path, type, code)) {
-    _addToImplementers(changes, type, {method: '  @override\n  Future<void> $method() async {}'});
+    addToImplementers(changes, type, {method: '  @override\n  Future<void> $method() async {}'});
   }
   _ensureRegistered(changes, type: type, path: path);
 }
@@ -327,67 +304,15 @@ bool _appendToRepository(ChangeSet changes, String path, String type, String cod
   final before = changes.read(path);
   changes.edit(
       path,
-      (source) => _isAbstract(source, type)
+      (source) => isAbstractClass(source, type)
           ? null
           : appendToClass(source, type, code, blankLine: true),
       manualStep: '在 class $type（抽象类时还包括它的实现类）中添加:\n$code');
   return changes.read(path) != before;
 }
 
-bool _isAbstract(String source, String type) =>
-    classModifiers(source, type).any(const {'abstract', 'sealed', 'interface'}.contains);
-
 String _repositoryPath(String module, String name) =>
     'lib/features/$module/repository/${name}_repository.dart';
-
-/// 仓库新增方法后，`implements` 它的类也要补上，否则无法编译：[methods] 为方法名 → 重写的代码。
-///
-/// 测试中手写的 Fake 自动添加，lib 中的实现类提示手动添加。
-void _addToImplementers(ChangeSet changes, String repository, Map<String, String> methods,
-    {List<String> imports = const []}) {
-  final project = changes.project;
-  final declaration = RegExp(
-      r'\bclass\s+(\w+)\b([^{;]*\bimplements\b[^{;]*\b' + repository + r'\b[^{;]*)\{');
-  for (final path in _filesMentioning(changes, repository)) {
-    final source = changes.read(path)!;
-    for (final match in declaration.allMatches(maskSource(source))) {
-      final name = match[1]!;
-      // 继承 Fake / Mock 或自己实现了 noSuchMethod 的不需要逐个重写
-      if (RegExp(r'\bextends\s+(?:\w+\s*\.\s*)?(?:Fake|Mock)\b').hasMatch(match[2]!) ||
-          classHasMember(source, name, 'noSuchMethod')) {
-        continue;
-      }
-      final code = [
-        for (final MapEntry(key: method, value: code) in methods.entries)
-          if (!classHasMember(source, name, method)) code,
-      ].join('\n\n');
-      if (code.isEmpty) continue;
-      changes.edit(path, (source) {
-        if (path.startsWith('lib/')) return null;
-        final result = appendToClass(source, name, code, blankLine: true);
-        return result == null
-            ? null
-            : imports.fold<String>(
-                result, (s, uri) => _importFile(project, s, from: path, path: uri));
-      }, manualStep: '在 class $name 中添加:\n$code');
-    }
-  }
-}
-
-/// lib 和测试目录中出现过 [name] 的 Dart 文件（不含 mockito 生成的），路径相对项目根目录。
-List<String> _filesMentioning(ChangeSet changes, String name) {
-  final root = changes.project.root.path;
-  final word = RegExp('\\b$name\\b');
-  return [
-    for (final dir in ['lib', 'test', 'integration_test'])
-      if (Directory(p.join(root, dir)) case final directory when directory.existsSync())
-        for (final file in collectProjectFiles(directory,
-            (path) => path.endsWith('.dart') && !path.endsWith('.mocks.dart'), dartSource: true))
-          if (p.posix.joinAll(p.split(p.relative(file.path, from: root))) case final path
-              when word.hasMatch(changes.read(path)!))
-            path,
-  ];
-}
 
 /// 添加路由常量和 GoRoute；任何一处无法自动插入时两处都不改，改为提示手动添加。
 void _addRoute(ChangeSet changes, _Feature feature) {
@@ -404,8 +329,8 @@ void _addRoute(ChangeSet changes, _Feature feature) {
 
   if (classHasMember(routes, 'Routes', constant)) {
     if (!project.exists(feature.pagePath)) {
-      throw BlocCliException('Routes.$constant 已被其他页面使用，请换一个页面名'
-          '${feature.name.startsWith(feature.module) ? '' : '，如 ${feature.module}_${feature.name}'}');
+      throw CliException('Routes.$constant 已被其他页面使用，请换一个页面名'
+          '${nameSuggestion(feature.module, feature.name)}');
     }
     // 重复执行时保留已有路由；只有路由表还没提供这个 Cubit / Bloc 时才提示
     changes.edit(_routerPath, (source) => source.contains(feature.stateClass) ? source : null,
@@ -413,17 +338,17 @@ void _addRoute(ChangeSet changes, _Feature feature) {
     return;
   }
 
-  for (final MapEntry(key: other, value: pattern) in _routePatterns(routes).entries) {
+  for (final MapEntry(key: other, value: pattern) in stringConstants(routes, 'Routes').entries) {
     if (pattern == feature.routePath) {
-      throw BlocCliException('路由 ${feature.routePath} 已被 Routes.$other 使用，请换一个页面名');
+      throw CliException('路由 ${feature.routePath} 已被 Routes.$other 使用，请换一个页面名');
     }
-    if (_routeMatches(pattern, feature.routePath)) {
+    if (routeMatches(pattern, feature.routePath)) {
       logWarning('⚠️ 已有的路由 Routes.$other（$pattern）会先匹配到 ${feature.routePath}，'
           '请把新增的 GoRoute 移到它前面');
     }
   }
 
-  final constantCode = _stringConstant(routes, constant, feature.routePath);
+  final constantCode = stringConstant(routes, constant, feature.routePath);
   final route = 'GoRoute(\n'
       '  path: Routes.$constant,\n'
       '  builder: (context, state) => ${provider.replaceAll('\n', '\n  ')},\n'
@@ -442,32 +367,12 @@ void _addRoute(ChangeSet changes, _Feature feature) {
       var source = addImport(newRouter, 'package:flutter_bloc/flutter_bloc.dart',
           packageName: project.packageName);
       for (final path in imports) {
-        source = _importFile(project, source, from: _routerPath, path: path);
+        source = importFile(project, source, from: _routerPath, path: path);
       }
       return source;
     },
         manualStep: '${[for (final path in imports) "import '${project.packageUri(path)}';"].join('\n')}\n'
             '在 GoRouter 的 routes 中添加:\n$route,');
-}
-
-/// class Routes 中的路由常量：常量名 → 路径。
-Map<String, String> _routePatterns(String routes) {
-  final masked = maskSource(routes);
-  return {
-    for (final m in RegExp(r'''\bstatic\s+const\s+(?:String\s+)?(\w+)\s*=\s*(['"])(.*?)\2''')
-        .allMatches(routes))
-      if (masked.startsWith('static', m.start)) m[1]!: m[3]!,
-  };
-}
-
-/// 带参数的 [pattern]（如 /user/:id）是否会匹配 [path]。
-bool _routeMatches(String pattern, String path) {
-  final a = pattern.split('/'), b = path.split('/');
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (!a[i].startsWith(':') && a[i] != b[i]) return false;
-  }
-  return true;
 }
 
 void _createWidget(ChangeSet changes, String? module, String name) {
@@ -498,7 +403,7 @@ void _createRepository(ChangeSet changes, String module, String name) {
   changes.edit(path, (source) {
     if (missing.isEmpty) return source;
     final body = classBody(source, type);
-    if (body == null || _isAbstract(source, type)) return null;
+    if (body == null || isAbstractClass(source, type)) return null;
 
     final code = maskSource(source).substring(body.$1, body.$2);
     // `final OrderApi _api;` 或 `final _api = getIt<OrderApi>();`
@@ -521,26 +426,27 @@ void _createRepository(ChangeSet changes, String module, String name) {
     for (final method in missing) {
       result = appendToClass(result, type, method.code(field), blankLine: true)!;
     }
-    result = _importFile(project, result, from: path, path: apiPath);
-    return needsModels ? _importFile(project, result, from: path, path: _modelsPath) : result;
+    result = importFile(project, result, from: path, path: apiPath);
+    return needsModels ? importFile(project, result, from: path, path: _modelsPath) : result;
   },
       manualStep: '注入 $apiType 后，在 class $type（抽象类时还包括它的实现类）中添加:\n'
           '${missing.map((m) => m.code('_api')).join('\n\n')}');
   if (!isNew && changes.read(path) != source) {
-    _addToImplementers(
+    addToImplementers(
       changes,
       type,
       {
         for (final m in missing)
           m.name: '  @override\n  ${m.signature} async => throw UnimplementedError();',
       },
-      imports: [if (needsModels) _modelsPath],
+      addImports: (source, path, _) =>
+          needsModels ? importFile(project, source, from: path, path: _modelsPath) : source,
     );
   }
 
   if (!isNew && injected) {
     final usage = RegExp('\\b$type\\s*\\(\\s*\\)|\\bextends\\s+$type\\b');
-    for (final other in _filesMentioning(changes, type)) {
+    for (final other in filesMentioning(changes, type)) {
       if (other == path || other == _diPath || !usage.hasMatch(maskSource(changes.read(other)!))) {
         continue;
       }
@@ -597,11 +503,11 @@ void _createApi(ChangeSet changes, String name) {
   final close = get == null ? null : matchBracket(client, get.end - 1);
   final parameters = close == null ? '' : client.substring(get!.end, close);
   if (!parameters.contains('parser') || !parameters.contains('queryParameters')) {
-    throw const BlocCliException('$_apiClientPath 中需要有 ApiClient.get<T>(path, {parser, queryParameters})，'
+    throw const CliException('$_apiClientPath 中需要有 ApiClient.get<T>(path, {parser, queryParameters})，'
         '由它统一解析响应。可参考 cli create project:<名称> -t bloc 生成的项目');
   }
   if (!_exportsModel(project, 'PageData')) {
-    throw const BlocCliException('$_modelsPath 没有导出 PageData，列表接口需要用它解析分页数据');
+    throw const CliException('$_modelsPath 没有导出 PageData，列表接口需要用它解析分页数据');
   }
 
   final pascal = pascalCase(name);
@@ -629,9 +535,9 @@ void _createApi(ChangeSet changes, String name) {
       RegExp(r'\((?:(?:String|Object)\??|dynamic)? ?\w+(?:, ?(?:\[.*\]|\{(?!.*\brequired\b).*\}))?,? ?\)$'));
   final constants = {
     '${field}List': '  /// $name 列表（分页），GET\n'
-        '${_stringConstant(apiPaths, '${field}List', '/${_kebab(name)}/list')}',
+        '${stringConstant(apiPaths, '${field}List', '/${kebabCase(name)}/list')}',
     '${field}Detail': '  /// $name 详情，GET\n'
-        "  static String ${field}Detail(String id) => '/${_kebab(name)}/\$id';",
+        "  static String ${field}Detail(String id) => '/${kebabCase(name)}/\$id';",
   };
   changes.edit(_apiPathsPath, (source) {
     String? result = source;
@@ -650,57 +556,15 @@ void _checkApiPath(String apiPaths, String member, String expected, RegExp usabl
   final existing = memberDeclaration(apiPaths, 'ApiPaths', member)
       ?.replaceAll(RegExp(r'@[\w.]+(?:\([^()]*\))? ?'), '');
   if (existing != null && !usable.hasMatch(existing)) {
-    throw BlocCliException('$_apiPathsPath 中已有 $existing，与要生成的 $expected 不同。'
+    throw CliException('$_apiPathsPath 中已有 $existing，与要生成的 $expected 不同。'
         '请先改名，或换一个接口模块名');
   }
 }
 
 /// models.dart 是否导出了可从 JSON 解析的类 [className]。
-bool _exportsModel(BlocProject project, String className) {
-  final path = _visibleDeclaration(project, _modelsPath, className, keyword: 'export');
+bool _exportsModel(FlutterProject project, String className) {
+  final path = visibleDeclaration(project, _modelsPath, className, keyword: 'export');
   return path != null && project.read(path)!.contains('$className.fromJson(');
-}
-
-/// [from] 能用到的类型 [name]（不带前缀）在本项目哪个文件中声明，没有时返回 null。
-///
-/// [keyword] 为 import 时查找它导入的文件，为 export 时查找它导出的文件；包括这些文件再导出的文件和
-/// part。[except] 中的文件不算。
-String? _visibleDeclaration(BlocProject project, String from, String name,
-    {String keyword = 'import', Set<String> except = const {}}) {
-  final prefix = 'package:${project.packageName}/';
-  final declaration = RegExp('\\b(?:class|enum|mixin|typedef|extension\\s+type)\\s+$name\\b');
-  final visited = {from};
-  String? search(String file, Set<String> keywords) {
-    final source = project.read(file) ?? '';
-    for (final d in parseDirectives(source)) {
-      if (!keywords.contains(d.keyword)) continue;
-      final String path;
-      if (d.uri.startsWith(prefix)) {
-        path = 'lib/${d.uri.substring(prefix.length)}';
-      } else if (d.uri.contains(':')) {
-        continue;
-      } else {
-        path = p.posix.normalize(p.posix.join(p.posix.dirname(file), d.uri));
-      }
-      final combinators = source.substring(d.start, d.end);
-      final shown = RegExp(r'\bshow\s+([^;]*?)(?:\bhide\b|;)').firstMatch(combinators)?[1];
-      final hidden = RegExp(r'\bhide\s+([^;]*?)(?:\bshow\b|;)').firstMatch(combinators)?[1];
-      final word = RegExp('\\b$name\\b');
-      if (RegExp(r'\sas\s').hasMatch(combinators) ||
-          shown != null && !word.hasMatch(shown) ||
-          hidden != null && word.hasMatch(hidden) ||
-          !visited.add(path)) {
-        continue;
-      }
-      if (!except.contains(path) && declaration.hasMatch(maskSource(project.read(path) ?? ''))) {
-        return path;
-      }
-      if (search(path, const {'export', 'part'}) case final found?) return found;
-    }
-    return null;
-  }
-
-  return search(from, {keyword});
 }
 
 /// 已有的仓库还没注册到 get_it 时补上：生成的路由表用 get_it 创建 Cubit / Bloc，否则运行时报错。
@@ -710,7 +574,7 @@ void _ensureRegistered(ChangeSet changes, {required String type, required String
     return; // 由 injectable 注册
   }
   final others = [
-    for (final other in _filesMentioning(changes, type))
+    for (final other in filesMentioning(changes, type))
       if (other.startsWith('lib/') && other != path) changes.read(other)!,
   ];
   if (others.any((other) => registersType(other, type))) return;
@@ -720,7 +584,7 @@ void _ensureRegistered(ChangeSet changes, {required String type, required String
       ? null
       : RegExp('\\b$type\\s*\\(([^()]*)\\)')
           .firstMatch(maskSource(source).substring(body.$1, body.$2))?[1];
-  final canCreate = body != null && !_isAbstract(source, type) && (parameters ?? '').trim().isEmpty;
+  final canCreate = body != null && !isAbstractClass(source, type) && (parameters ?? '').trim().isEmpty;
   // 可能用认不出的写法注册过，如 registerSingleton(repository)
   final isUnclear =
       others.any((other) => RegExp(r'\.\s*register[A-Z]\w*\s*\(').hasMatch(maskSource(other)));
@@ -745,9 +609,9 @@ void _register(
 }) {
   final project = changes.project;
   // 另一个模块的同名类会被当成已注册
-  final other = _visibleDeclaration(project, _diPath, type, except: {path});
+  final other = visibleDeclaration(project, _diPath, type, except: {path});
   if (other != null) {
-    throw BlocCliException('$other 中已有同名的 $type 并在 $_diPath 中使用，请换一个名称');
+    throw CliException('$other 中已有同名的 $type 并在 $_diPath 中使用，请换一个名称');
   }
   String factory(String locator) => '$type(${injected ? '$locator()' : ''})';
   final locator = _locatorIn(changes.read(_diPath)) ?? 'getIt';
@@ -755,7 +619,7 @@ void _register(
   changes.edit(_diPath, (source) {
     final result = addRegistration(source, type: type, suffix: suffix, factory: factory);
     if (result == null) return null;
-    if (result != source) return _importFile(project, result, from: _diPath, path: path);
+    if (result != source) return importFile(project, result, from: _diPath, path: path);
     // 之前注册时构造函数还没有参数（如先生成页面，后来才注入 api）
     return injected ? injectRegistration(source, type: type, factory: factory) : source;
   },
@@ -769,16 +633,3 @@ String? _locatorIn(String? source) => source == null
     : RegExp(r'^\w[\w ]*\s([A-Za-z]\w*)\s*=>?\s*GetIt\s*\.\s*(?:instance|I|asNewInstance)\b',
             multiLine: true)
         .firstMatch(maskSource(source))?[1];
-
-/// 在 [from] 的源码中导入项目内的 [path]；已用相对路径导入时不重复添加。
-String _importFile(BlocProject project, String source,
-        {required String from, required String path}) =>
-    addImport(source, project.packageUri(path),
-        packageName: project.packageName,
-        aliases: [p.posix.relative(path, from: p.posix.dirname(from))]);
-
-/// 字符串常量声明，是否写类型与 [source] 中已有的常量一致。
-String _stringConstant(String source, String name, String value) {
-  final typed = RegExp(r'\bstatic\s+const\s+String\s').hasMatch(maskSource(source));
-  return "  static const ${typed ? 'String ' : ''}$name = '$value';";
-}

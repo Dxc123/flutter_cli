@@ -1,0 +1,60 @@
+{{imports}}
+
+class {{Name}}Page extends ConsumerWidget {
+  const {{Name}}Page({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch({{field}}Provider);
+    return Scaffold(
+      appBar: AppBar(
+        title: {{title}},
+        centerTitle: true,
+      ),
+      body: state.when(
+        data: (data) => data.items.isEmpty
+            ? {{emptyView}}
+            : _{{Name}}List(state: data),
+        loading: () => {{loadingView}},
+        error: (error, _) => {{errorView}},
+      ),
+    );
+  }
+}
+
+class _{{Name}}List extends ConsumerWidget {
+  const _{{Name}}List({required this.state});
+
+  final {{Name}}State state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return RefreshIndicator(
+      onRefresh: () => ref.read({{field}}Provider.notifier).refresh(),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          // 接近底部时加载下一页；上次失败后由列表末尾的重试触发。
+          // 这里读取最新状态，state 要到下次重建才更新
+          final latest = ref.read({{field}}Provider).valueOrNull;
+          if (notification.metrics.extentAfter < 200 && latest?.loadMoreError == null) {
+            ref.read({{field}}Provider.notifier).loadMore();
+          }
+          return false;
+        },
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: state.items.length + 1,
+          itemBuilder: (context, index) {
+            // 替换为实际的列表项组件
+            if (index < state.items.length) return ListTile(title: Text('${index + 1}'));
+            if (state.loadingMore) return {{loadingView}};
+            if (state.loadMoreError {{loadMoreErrorTest}}) {
+              return {{loadMoreErrorView}};
+            }
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+  }
+}

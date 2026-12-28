@@ -1,0 +1,45 @@
+{{imports}}
+
+void main() {
+  late _Fake{{Source}} source;
+  late ProviderContainer container;
+
+  setUp(() async {
+    source = _Fake{{Source}}();
+    container = ProviderContainer(
+      overrides: [
+        {{source}}.overrideWithValue(source),
+{{sessionOverride}}
+      ],
+    );
+    addTearDown(container.dispose);
+{{sessionReady}}
+    // 保持监听，避免 autoDispose 在测试过程中销毁状态
+    container.listen({{target}}, (previous, next) {});
+    await container.read({{target}}.future);
+  });
+
+  {{Name}}State state() => container.read({{target}}).requireValue;
+
+  test('按参数加载数据', () {
+    expect(state().data, source.data);
+    expect(source.requested, ['1']);
+  });
+
+  test('refresh 重新加载', () async {
+    await container.read({{target}}.notifier).refresh();
+    expect(source.requested, ['1', '1']);
+  });
+}
+
+class _Fake{{Source}} extends Fake implements {{Source}} {
+  final requested = <String>[];
+  final {{type}} data = {{item}};
+
+  @override
+  {{signature}} async {
+    requested.add({{param}});
+    return data;
+  }
+}
+{{fakeClasses}}

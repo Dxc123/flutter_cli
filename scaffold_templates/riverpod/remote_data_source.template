@@ -1,0 +1,8 @@
+{{imports}}
+
+/// 调用 ApiClient，负责 {{name}} 的请求与解析
+class {{Name}}RemoteDataSource {
+  {{Name}}RemoteDataSource(this._client);
+
+  final ApiClient _client;
+}

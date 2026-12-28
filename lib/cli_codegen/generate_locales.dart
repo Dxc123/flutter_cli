@@ -6,7 +6,7 @@ import 'package:yaml/yaml.dart';
 
 import '../utils/cli_confirm.dart';
 import '../utils/cli_log_until.dart';
-import 'bloc_project.dart';
+import 'flutter_project.dart';
 import 'change_set.dart';
 import 'command_args.dart';
 
@@ -20,7 +20,7 @@ typedef _LocaleFile = ({String name, Map<String, String> messages});
 /// 元数据保留，新键加在末尾；会修改已有文案时先列出再经 [confirm] 确认。
 /// 完成后执行 [runGenL10n]；没有提供时只提示命令。
 Future<bool> runGenerateLocales(
-  BlocProject project,
+  FlutterProject project,
   CommandArgs args, {
   Confirm confirm = askUser,
   Future<bool> Function()? runGenL10n,
@@ -31,14 +31,14 @@ Future<bool> runGenerateLocales(
     throw const FormatException('用法: cli generate locales [目录]，目录默认 assets/locales');
   }
   final locales = _readLocales(project, args.extra.firstOrNull ?? 'assets/locales');
-  final (:dir, :prefix, :template, :templateLocale) = _arbConfig(project);
+  final ArbConfig(:dir, :prefix, :template, :templateLocale) = arbConfig(project);
   String arbPath(String locale) => p.posix.join(dir, '$prefix$locale.arb');
 
   final targets = _targetLocales(
     locales.keys,
     templateLocale: templateLocale,
     hasArb: (locale) => project.exists(arbPath(locale)),
-    sourceOf: (language) => _readArb(project, arbPath(language))?[_sourceKey],
+    sourceOf: (language) => readArb(project, arbPath(language))?[_sourceKey],
   );
   final changes = ChangeSet(project);
   final arbs = <String, Map<String, dynamic>>{};
@@ -51,7 +51,7 @@ Future<bool> runGenerateLocales(
     final path = arbPath(target);
     logInfo('${file.name} → $path');
 
-    final existing = _readArb(project, path);
+    final existing = readArb(project, path);
     final arb = arbs[path] = existing ??
         {
           '@@locale': target,
@@ -81,14 +81,14 @@ Future<bool> runGenerateLocales(
       changes.create(path, _replaceMessages(changes.read(path)!, replaced));
     }
     if (added.isNotEmpty) {
-      changes.edit(path, (source) => _appendMessages(source, added), manualStep: '');
+      changes.edit(path, (source) => appendArbMessages(source, added), manualStep: '');
     }
   }
 
   final templatePath = p.posix.join(dir, template);
-  final templateArb = arbs[templatePath] ?? _readArb(project, templatePath);
+  final templateArb = arbs[templatePath] ?? readArb(project, templatePath);
   if (templateArb == null) {
-    throw BlocCliException('模板 ARB $templatePath 不存在，请先创建，或在目录中提供对应语言的 JSON');
+    throw CliException('模板 ARB $templatePath 不存在，请先创建，或在目录中提供对应语言的 JSON');
   }
   for (final file in locales.values) {
     final missing = file.messages.keys.where((key) => !templateArb.containsKey(key));
@@ -145,7 +145,7 @@ String _replaceMessages(String source, Map<String, String> messages) {
 }
 
 /// 在 ARB 末尾追加文案，不改动已有内容的格式。[source] 须为有效的 JSON 对象。
-String _appendMessages(String source, Map<String, String> messages) {
+String appendArbMessages(String source, Map<String, String> messages) {
   final close = source.lastIndexOf('}');
   final before = source.substring(0, close).trimRight();
   final indent = RegExp(r'\n([ \t]+)"').firstMatch(source)?[1] ?? '  ';
@@ -159,18 +159,28 @@ String _appendMessages(String source, Map<String, String> messages) {
 /// gen-l10n 支持的语言写法：en、en_US、es_419、zh_Hant、zh_Hant_TW。
 final _localeName = RegExp(r'^[a-z]{2,3}(_[A-Z][a-z]{3})?(_([A-Z]{2}|\d{3}))?$');
 
-/// l10n.yaml 中的 ARB 目录、模板文件名，以及文件名中语言之前的前缀（app_en.arb → app_）。
-({String dir, String prefix, String template, String templateLocale}) _arbConfig(
-    BlocProject project) {
+/// l10n.yaml 的配置：ARB 目录、模板文件名、文件名中语言之前的前缀（app_en.arb → app_），以及生成的
+/// 国际化类（[output] 为文件路径，使用 flutter_gen 合成包的旧配置为 null）。
+typedef ArbConfig = ({
+  String dir,
+  String prefix,
+  String template,
+  String templateLocale,
+  String? output,
+  String className,
+  bool nullableGetter,
+});
+
+ArbConfig arbConfig(FlutterProject project) {
   final Object? yaml;
   try {
     yaml = loadYaml(project.read('l10n.yaml') ?? '');
   } on YamlException catch (e) {
-    throw BlocCliException('l10n.yaml 解析失败: ${e.message}');
+    throw CliException('l10n.yaml 解析失败: ${e.message}');
   }
-  String option(String key, String fallback) {
+  T option<T>(String key, T fallback) {
     final value = yaml is Map ? yaml[key] : null;
-    return value is String ? value : fallback;
+    return value is T ? value : fallback;
   }
 
   final template = option('template-arb-file', 'app_en.arb');
@@ -183,10 +193,16 @@ final _localeName = RegExp(r'^[a-z]{2,3}(_[A-Z][a-z]{3})?(_([A-Z]{2}|\d{3}))?$')
         prefix: name.substring(0, i),
         template: template,
         templateLocale: name.substring(i),
+        output: option('synthetic-package', false)
+            ? null
+            : p.posix.join(p.posix.normalize(option('output-dir', dir)),
+                option('output-localization-file', 'app_localizations.dart')),
+        className: option('output-class', 'AppLocalizations'),
+        nullableGetter: option('nullable-getter', true),
       );
     }
   }
-  throw BlocCliException('l10n.yaml 的 template-arb-file 文件名中没有语言: $template，应如 app_en.arb');
+  throw CliException('l10n.yaml 的 template-arb-file 文件名中没有语言: $template，应如 app_en.arb');
 }
 
 /// 不带地区的 ARB 中记录它来自哪个地区的全局属性；gen-l10n 忽略 `@@x-` 开头的属性。
@@ -242,7 +258,7 @@ const _defaultVariants = {
 };
 
 /// 读取 ARB；不存在或为空时返回 null。
-Map<String, dynamic>? _readArb(BlocProject project, String path) {
+Map<String, dynamic>? readArb(FlutterProject project, String path) {
   final source = project.read(path);
   return source == null || source.trim().isEmpty ? null : _parseJson(path, source);
 }
@@ -252,36 +268,36 @@ Map<String, dynamic> _parseJson(String name, String source) {
   try {
     json = jsonDecode(source);
   } on FormatException catch (e) {
-    throw BlocCliException('$name 不是有效的 JSON: ${e.message}');
+    throw CliException('$name 不是有效的 JSON: ${e.message}');
   }
-  if (json is! Map<String, dynamic>) throw BlocCliException('$name 的内容应为 JSON 对象');
+  if (json is! Map<String, dynamic>) throw CliException('$name 的内容应为 JSON 对象');
   return json;
 }
 
 /// 读取 [path] 目录下的 `<语言>.json`，按文件名排序。
-Map<String, _LocaleFile> _readLocales(BlocProject project, String path) {
+Map<String, _LocaleFile> _readLocales(FlutterProject project, String path) {
   final dir = [Directory(path), Directory(p.join(project.root.path, path))]
       .where((d) => d.existsSync())
       .firstOrNull;
-  if (dir == null) throw BlocCliException('目录不存在: $path');
+  if (dir == null) throw CliException('目录不存在: $path');
   final files = dir.listSync().whereType<File>().where((f) => p.extension(f.path) == '.json');
-  if (files.isEmpty) throw BlocCliException('目录中没有 <语言>.json 文件: ${dir.path}');
+  if (files.isEmpty) throw CliException('目录中没有 <语言>.json 文件: ${dir.path}');
 
   final result = <String, _LocaleFile>{};
   for (final file in files.toList()..sort((a, b) => a.path.compareTo(b.path))) {
     final name = p.basename(file.path);
     final locale = p.withoutExtension(name).replaceAll('-', '_');
     if (!_localeName.hasMatch(locale)) {
-      throw BlocCliException('$name 的文件名不是有效的语言，应如 en.json、en_US.json、zh_Hant.json');
+      throw CliException('$name 的文件名不是有效的语言，应如 en.json、en_US.json、zh_Hant.json');
     }
     if (result[locale] case final other?) {
-      throw BlocCliException('${other.name} 和 $name 是同一种语言，请合并为一个文件');
+      throw CliException('${other.name} 和 $name 是同一种语言，请合并为一个文件');
     }
     final String source;
     try {
       source = file.readAsStringSync();
     } on FileSystemException catch (e) {
-      throw BlocCliException('$name 读取失败（需为 UTF-8 编码）: ${e.message}');
+      throw CliException('$name 读取失败（需为 UTF-8 编码）: ${e.message}');
     }
     result[locale] = (name: name, messages: _flatten(name, _parseJson(name, source)));
   }
@@ -303,7 +319,7 @@ Map<String, String> _flatten(String file, Map<String, dynamic> json) {
   void visit(Map<String, dynamic> node, String prefix, String parentPath) {
     for (final MapEntry(:key, :value) in node.entries) {
       final path = parentPath.isEmpty ? key : '$parentPath.$key';
-      Never fail(String reason) => throw BlocCliException('$file 的键 "$path" $reason');
+      Never fail(String reason) => throw CliException('$file 的键 "$path" $reason');
 
       final word = _camelKey(key);
       if (word.isEmpty) fail('不能转换为 Dart 名称，请使用字母、数字和下划线');

@@ -1,8 +1,9 @@
 import 'dart:io';
 
-import 'package:cli/cli_bloc/bloc_project.dart';
-import 'package:cli/cli_bloc/command_args.dart';
+import 'package:cli/cli_codegen/flutter_project.dart';
+import 'package:cli/cli_codegen/command_args.dart';
 import 'package:cli/cli_bloc/create_feature.dart';
+import 'package:cli/cli_create_project/project_type.dart';
 import 'package:cli/cli_create_project/template_renderer.dart';
 import 'package:cli/cli_create_project/templates.g.dart';
 import 'package:cli/utils/cli_confirm.dart';
@@ -32,7 +33,7 @@ void main() {
   Map<String, String> run(List<String> words, {bool bloc = false, Confirm? confirm}) {
     final before = snapshot();
     final ok = runBlocCreate(
-      BlocProject.require(temp),
+      FlutterProject.require(temp, {ProjectType.bloc}),
       CommandArgs.parse(words),
       bloc: bloc,
       confirm: confirm ?? (message) => fail('unexpected confirmation: $message'),
@@ -289,10 +290,10 @@ void main() {
       final before = snapshot();
       expect(
           () => run(['page:home', 'on', 'order']),
-          throwsA(isA<BlocCliException>()
+          throwsA(isA<CliException>()
               .having((e) => e.message, 'message', contains('order_home'))));
       expect(() => run(['page:new', 'on', 'order']), throwsFormatException);
-      expect(() => run(['page:auth'], bloc: false), throwsA(isA<BlocCliException>()));
+      expect(() => run(['page:auth'], bloc: false), throwsA(isA<CliException>()));
       expect(snapshot(), before);
     });
 
@@ -314,7 +315,7 @@ void main() {
       run(['page:order_detail', 'on', 'order']);
       expect(
           () => run(['page:detail', 'on', 'order']),
-          throwsA(isA<BlocCliException>()
+          throwsA(isA<CliException>()
               .having((e) => e.message, 'message', contains('Routes.orderDetail'))));
 
       replace('lib/app/router/routes.dart', "home = '/home'", "home = '/home/:id'");
@@ -326,7 +327,7 @@ void main() {
       final before = snapshot();
       expect(
           () => run(['page:refund']),
-          throwsA(isA<BlocCliException>().having((e) => e.message, 'message',
+          throwsA(isA<CliException>().having((e) => e.message, 'message',
               contains('lib/features/order/repository/refund_repository.dart'))));
       expect(snapshot(), before);
     });
@@ -338,7 +339,7 @@ void main() {
       final before = snapshot();
       expect(
           () => run(['page:order']),
-          throwsA(isA<BlocCliException>()
+          throwsA(isA<CliException>()
               .having((e) => e.message, 'message', contains('legacy/order_repository.dart'))));
       expect(snapshot(), before);
     });
@@ -357,7 +358,7 @@ void main() {
       final before = snapshot();
       expect(
           () => run(['page:order']),
-          throwsA(isA<BlocCliException>().having(
+          throwsA(isA<CliException>().having(
               (e) => e.message, 'message', contains('Future<int> loadOrder(String id)'))));
       expect(snapshot(), before);
     });
@@ -416,7 +417,7 @@ void main() {
       ]) {
         expect(
             () => run(words),
-            throwsA(isA<BlocCliException>()
+            throwsA(isA<CliException>()
                 .having((e) => e.message, 'message', contains('已有同名的 $name'))),
             reason: name);
       }
@@ -471,7 +472,7 @@ void main() {
       for (final kind in ['page', 'cubit', 'bloc']) {
         expect(
             () => run(['$kind:order']),
-            throwsA(isA<BlocCliException>()
+            throwsA(isA<CliException>()
                 .having((e) => e.message, 'message', contains('api_exception.dart'))));
       }
     });
@@ -554,7 +555,7 @@ void main() {
       final before = snapshot();
       expect(
           () => run(['api:order']),
-          throwsA(isA<BlocCliException>()
+          throwsA(isA<CliException>()
               .having((e) => e.message, 'message', contains('static const orderDetail'))));
       expect(snapshot(), before);
     });
@@ -562,10 +563,10 @@ void main() {
     test('requires ApiClient.get with a parser and PageData', () {
       final client = read('lib/api/api_client.dart');
       replace('lib/api/api_client.dart', 'parser', 'decode');
-      expect(() => run(['api:order']), throwsA(isA<BlocCliException>()));
+      expect(() => run(['api:order']), throwsA(isA<CliException>()));
       write('lib/api/api_client.dart', client);
       replace('lib/models/models.dart', "export 'common/page_data.dart';\n", '');
-      expect(() => run(['api:order']), throwsA(isA<BlocCliException>()));
+      expect(() => run(['api:order']), throwsA(isA<CliException>()));
     });
   });
 

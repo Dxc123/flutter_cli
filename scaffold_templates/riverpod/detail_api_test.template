@@ -1,0 +1,43 @@
+{{imports}}
+
+void main() {
+  late FixtureAdapter adapter;
+  late ProviderContainer container;
+
+  setUp(() async {
+    adapter = FixtureAdapter({
+      {{api}}: (body) => {
+        'code': {{successCode}},
+        'data': <String, dynamic>{},
+      },
+    });
+    container = ProviderContainer(
+      overrides: [
+        dioProvider.overrideWithValue(Dio()..httpClientAdapter = adapter),
+{{sessionOverride}}
+      ],
+    );
+    addTearDown(container.dispose);
+{{sessionReady}}
+    // 保持监听，避免 autoDispose 在测试过程中销毁状态
+    container.listen({{target}}, (previous, next) {});
+    await container.read({{target}}.future);
+  });
+
+  test('按参数加载数据', () {
+    expect(container.read({{target}}).requireValue.data, isA<{{type}}>());
+    expect(adapter.requests.single.values, [{{paramValue}}]);
+  });
+
+  test('加载失败时为错误状态，refresh 后恢复', () async {
+    final notifier = container.read({{target}}.notifier);
+    adapter.offline = true;
+    await notifier.refresh();
+    expect(container.read({{target}}).hasError, isTrue);
+
+    adapter.offline = false;
+    await notifier.refresh();
+    expect(container.read({{target}}).hasError, isFalse);
+  });
+}
+{{fakeClasses}}

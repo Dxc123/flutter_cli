@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 
 import '../utils/cli_log_until.dart';
 import '../utils/cli_project_files.dart';
-import 'bloc_project.dart';
+import 'flutter_project.dart';
 import 'source_editor.dart';
 
 /// `cli sort <文件|目录|.>`：整理导入，见 [sortImportFiles]。
@@ -37,13 +37,13 @@ List<File> sortImportFiles(List<String> paths, {required Directory cwd}) {
         }, dartSource: true);
         files.addAll(found.map((f) => f.path).toList()..sort());
       case FileSystemEntityType.file when !target.endsWith('.dart'):
-        throw BlocCliException('不是 Dart 文件: $path');
+        throw CliException('不是 Dart 文件: $path');
       case FileSystemEntityType.file when _isGenerated(target):
         logWarning('⚠️ 已跳过生成的文件: $path');
       case FileSystemEntityType.file:
         files.add(target);
       default:
-        throw BlocCliException('文件或目录不存在: $path');
+        throw CliException('文件或目录不存在: $path');
     }
   }
 
@@ -52,8 +52,8 @@ List<File> sortImportFiles(List<String> paths, {required Directory cwd}) {
   final packageNames = <String, String>{};
   for (final path in files) {
     final dir = File(path).parent;
-    packageNames[dir.path] ??= BlocProject.find(dir, force: true)?.packageName ??
-        (throw BlocCliException('找不到所属项目的 pubspec.yaml: ${labelOf(path)}'));
+    packageNames[dir.path] ??= FlutterProject.find(dir)?.packageName ??
+        (throw CliException('找不到所属项目的 pubspec.yaml: ${labelOf(path)}'));
   }
 
   final changed = <File>[];
@@ -72,7 +72,7 @@ List<File> sortImportFiles(List<String> paths, {required Directory cwd}) {
         logSuccess('✏️ 已整理 $label');
       }
     } on FileSystemException catch (e) {
-      throw BlocCliException('读写失败: $label → ${e.message}，此前已整理 ${changed.length} 个文件');
+      throw CliException('读写失败: $label → ${e.message}，此前已整理 ${changed.length} 个文件');
     }
   }
   return changed;
