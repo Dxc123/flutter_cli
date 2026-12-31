@@ -121,8 +121,14 @@ void main(List<String> arguments) async {
   parser.addCommand(
     'obfuscate',
     ArgParser()
-      ..addOption('api-dir', help: '接口定义目录（相对 lib）', defaultsTo: defaultApiDir)
-      ..addFlag('dry-run', help: 'apply 时只预览，不写入文件', negatable: false),
+      ..addOption('source-dir',
+          valueHelp: '目录', help: '要扫描和混淆的源码目录（相对项目根目录），默认 $defaultSourceDir')
+      ..addOption('config-file',
+          valueHelp: '文件', help: '混淆配置文件（相对项目根目录），默认源码目录下的 $appConfigName')
+      ..addOption('api-dir',
+          valueHelp: '目录', help: 'config 时收集接口路径的目录（相对源码目录）', defaultsTo: defaultApiDir)
+      ..addFlag('dry-run', help: '只预览，不写入任何文件', negatable: false)
+      ..addFlag('help', abbr: 'h', help: '显示 obfuscate 子命令帮助', negatable: false),
   );
 
   if (arguments.isEmpty) {
@@ -263,14 +269,37 @@ Future<void> _run(ArgParser parser, ArgResults results) async {
   // 子命令：obfuscate config / apply
   if (results.command?.name == 'obfuscate') {
     final command = results.command!;
+    if (command['help'] as bool) {
+      logInfo('obfuscate 子命令使用说明:');
+      logInfo('  obfuscate config [--source-dir <目录>] [--api-dir <目录>] [--config-file <文件>] [--dry-run]\n'
+          '  obfuscate apply  [--source-dir <目录>] [--config-file <文件>] [--dry-run]');
+      logInfo(parser.commands['obfuscate']!.usage);
+      logInfo('路径可以用绝对路径；apply 的 --source-dir、--config-file 要与 config 一致。\n\n'
+          '示例：\n'
+          '  默认结构（lib/app/common/api、lib/app_config.json）:\n'
+          '    cli obfuscate config\n'
+          '    cli obfuscate apply\n'
+          '  自定义结构:\n'
+          '    cli obfuscate config --source-dir client/src --api-dir network --config-file tool/obfuscate.json\n'
+          '    cli obfuscate apply --source-dir client/src --config-file tool/obfuscate.json');
+      exit(0);
+    }
+    final sourceDir = command['source-dir'] as String?;
+    final configFile = command['config-file'] as String?;
     try {
       switch (command.rest.join(' ')) {
         case 'config':
-          generateObfuscateConfig(apiDir: command['api-dir'] as String);
+          generateObfuscateConfig(
+              dryRun: command['dry-run'] as bool,
+              apiDir: command['api-dir'] as String,
+              sourceDir: sourceDir,
+              configFile: configFile);
         case 'apply':
-          applyObfuscation(dryRun: command['dry-run'] as bool);
+          applyObfuscation(
+              dryRun: command['dry-run'] as bool, sourceDir: sourceDir, configFile: configFile);
         default:
-          logError('用法: cli obfuscate config [--api-dir 目录] | cli obfuscate apply [--dry-run]');
+          logError('用法: cli obfuscate config [--api-dir 目录] [--dry-run] | cli obfuscate apply [--dry-run]');
+          logInfo('自定义路径见 cli obfuscate --help');
           exit(64);
       }
     } on ObfuscateException catch (e) {
@@ -584,8 +613,12 @@ void printGlobalHelp(ArgParser parser) {
   remove <包名> ...                     移除依赖
   sort <文件|目录|.>                    整理 import 顺序，. 表示 lib
 
-  obfuscate config 生成或补全 lib/app_config.json
+  obfuscate config 生成或补全混淆配置，默认 lib/app_config.json
   obfuscate apply  按配置混淆接口和模型
+    --source-dir   源码目录，默认 lib
+    --config-file  混淆配置文件，默认源码目录下的 app_config.json
+    --api-dir      config 时收集接口路径的目录（相对源码目录），默认 app/common/api
+    --dry-run      只预览，不写入任何文件
 
 用法示例：
   cli --clean

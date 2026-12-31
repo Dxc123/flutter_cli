@@ -220,12 +220,52 @@ common 里没有 `paddingAll`、`marginAll` 这类扩展，直接用 GetX 自带
 先提交代码，再执行：
 
 ```bash
-cli obfuscate config           # 生成混淆配置 lib/app_config.json
-cli obfuscate apply --dry-run  # 预览会改哪些地方
-cli obfuscate apply            # 正式混淆（直接改 lib 下的源码）
+cli obfuscate config --dry-run  # 预览会写到哪个文件、新增多少映射
+cli obfuscate config            # 生成混淆配置 lib/app_config.json
+cli obfuscate apply --dry-run   # 预览会改哪些文件
+cli obfuscate apply             # 正式混淆（直接改 lib 下的源码）
 ```
 
-接口文件默认在 `lib/app/common/api`，不在这里时加 `--api-dir <相对 lib 的目录>`。
+`--dry-run` 不写入任何文件。混淆词是随机取的，所以 `config` 的预览只显示数量，不显示具体的词。
+
+目录结构不同时用下面的选项指定，不写就用默认值：
+
+| 选项 | 作用 | 默认值 | 相对路径的起点 |
+|---|---|---|---|
+| `--source-dir <目录>` | 要扫描和混淆的源码目录 | `lib` | 项目根目录 |
+| `--api-dir <目录>` | 收集接口路径的目录，只用于 `config` | `app/common/api` | 源码目录 |
+| `--config-file <文件>` | 混淆配置文件，上级目录不存在时自动创建 | 源码目录下的 `app_config.json` | 项目根目录 |
+
+默认结构，不需要加选项：
+
+```text
+my_app/
+├── pubspec.yaml
+└── lib/
+    ├── app_config.json      # 生成的混淆配置
+    └── app/common/api/      # 接口文件
+```
+
+自定义结构：
+
+```text
+my_app/
+├── pubspec.yaml
+├── tool/obfuscate.json      # 生成的混淆配置
+└── client/src/
+    └── network/             # 接口文件
+```
+
+```bash
+cli obfuscate config --source-dir client/src --api-dir network --config-file tool/obfuscate.json
+cli obfuscate apply --source-dir client/src --config-file tool/obfuscate.json
+```
+
+- `apply` 的 `--source-dir`、`--config-file` 要与 `config` 一致。
+- 在项目的任意子目录都能执行；也可以用绝对路径，路径中有空格时加引号。
+- 接口文件分散在多个目录时，对每个目录各执行一次 `config --api-dir <目录>`，结果会合并到同一个配置文件。
+- 配置文件已存在时保留其中的映射，只补充新的；`packageGroup` 和三个映射以外的内容不保留，不要指向其他用途的 JSON 文件。
+- 指定了 `--source-dir` 时，会跳过其中的隐藏目录、`Pods`、`node_modules` 和工程的 `build` 目录。
 
 ## 参与开发
 
